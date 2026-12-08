@@ -235,21 +235,26 @@ let mode=null,rec=null,mr=null,chunks=[],stream=null,live=false,buf='',last='',g
 function pickMode(){if(D)return'dict';return SR?'native':'type'}
 function setLive(v){live=v;$('big').classList.toggle('live',v);$('bigt').textContent=v?'Stop':'Record';bub(v?'Listening…':'Tap to record',v)}
 function release(){try{if(mr&&mr.state!=='inactive')mr.stop()}catch(e){}if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}}
-function startNative(){
- const my=++gen;buf='';last='';
+async function startNative(retry){
+ const my=++gen;buf='';last='';let err='';const t0=Date.now();
  if(rec){try{rec.onend=rec.onresult=rec.onerror=null;rec.abort()}catch(e){}rec=null}
  release();if('speechSynthesis'in window)speechSynthesis.cancel();
- if(recURL){URL.revokeObjectURL(recURL);recURL=null;$('mine').hidden=true}
+ if(!retry&&recURL){URL.revokeObjectURL(recURL);recURL=null;$('mine').hidden=true}
+ setLive(true);bub('Starting mic…',true);
+ /* fresh mic stream first (this order worked on iPhone), recorder on it, then recognition */
+ if(!retry&&navigator.mediaDevices&&window.MediaRecorder){try{const st=await navigator.mediaDevices.getUserMedia({audio:true});if(my!==gen){st.getTracks().forEach(t=>t.stop());return}
+  stream=st;chunks=[];const m=new MediaRecorder(st);mr=m;m.ondataavailable=e=>e.data.size&&chunks.push(e.data);m.onstop=()=>{if(!chunks.length)return;recURL=URL.createObjectURL(new Blob(chunks,{type:m.mimeType||'audio/mp4'}));$('mine').hidden=false};m.start()}catch(e){mr=null}}
+ if(my!==gen)return;
  const r=new SR();rec=r;r.lang='en-US';r.interimResults=true;r.continuous=false;r.maxAlternatives=1;
- r.onstart=()=>{clearTimeout(wd)};
+ r.onstart=()=>{if(my===gen)bub('Listening…',true)};
  r.onresult=e=>{if(my!==gen)return;let fin='',tmp='';for(const x of e.results)(x.isFinal?(fin+=x[0].transcript+' '):(tmp+=x[0].transcript+' '));buf=fin;last=(fin+tmp).trim();bub('Hearing: '+last,true)};
- r.onerror=e=>{if(my!==gen)return;if(e.error==='not-allowed'||e.error==='service-not-allowed'){mode='type';release();setLive(false);showType()}else if(e.error!=='aborted'&&e.error!=='no-speech')bub('Mic problem ('+e.error+'). Tap Record again.')};
- r.onend=()=>{if(my!==gen)return;clearTimeout(wd);release();rec=null;setLive(false);const t=(buf.trim()||last);if(t)check(t);else if(mode!=='type')bub('Nothing heard. Tap Record and try again.')};
- try{r.start()}catch(e){bub('Couldn\'t start the mic. Tap Record again.');rec=null;return}
- setLive(true);
- clearTimeout(wd);wd=setTimeout(()=>{if(my===gen&&live){try{r.abort()}catch(e){}}},word?6000:15000);
- if(navigator.mediaDevices&&window.MediaRecorder)navigator.mediaDevices.getUserMedia({audio:true}).then(st=>{if(my!==gen||!live){st.getTracks().forEach(t=>t.stop());return}
-  stream=st;chunks=[];try{const m=new MediaRecorder(st);mr=m;m.ondataavailable=e=>e.data.size&&chunks.push(e.data);m.onstop=()=>{if(my!==gen||!chunks.length)return;recURL=URL.createObjectURL(new Blob(chunks,{type:m.mimeType||'audio/mp4'}));$('mine').hidden=false};m.start()}catch(e){mr=null}}).catch(()=>{});
+ r.onerror=e=>{if(my!==gen)return;err=e.error;if(e.error==='not-allowed'||e.error==='service-not-allowed'){mode='type';release();setLive(false);showType()}};
+ r.onend=()=>{if(my!==gen)return;clearTimeout(wd);rec=null;const t=(buf.trim()||last);
+  if(!t&&!retry&&mode!=='type'&&Date.now()-t0<2500){release();startNative(true);return}   /* quick fail: try again without the recorder */
+  release();setLive(false);
+  if(t)check(t);else if(mode!=='type')bub('Nothing heard'+(err?' ('+err+')':'')+'. Tap Record and try again.')};
+ try{r.start()}catch(e){release();setLive(false);bub('Couldn\'t start the mic ('+(e.name||e)+'). Tap Record again.');rec=null;return}
+ clearTimeout(wd);wd=setTimeout(()=>{if(my===gen&&live){try{r.stop()}catch(e){}}},word?6000:15000);
 }
 function showType(){$('tf').hidden=false;$('big').hidden=true;bub('Tap the box, then 🎤 on your keyboard');$('ti').focus()}
 $('big').onclick=()=>{
