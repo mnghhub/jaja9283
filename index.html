@@ -37,7 +37,7 @@ h2{font:700 22px/1.2 Fraunces,Georgia,serif;margin:0 0 8px}
 </style>
 <header class="wrap top">
   <div><h1>Say it clearly</h1><p>Read it aloud, see what landed, fix what didn't.</p></div>
-  <div class="seg"><button id="tPr" aria-pressed="true">Practice</button><button id="tFo" aria-pressed="false">Focus areas</button></div>
+  <div class="seg"><button id="tPr" aria-pressed="true">Practice</button><button id="tDi" aria-pressed="false">Dictionary</button><button id="tFo" aria-pressed="false">Focus areas</button></div>
 </header>
 
 <style>
@@ -95,7 +95,28 @@ h2{font:700 22px/1.2 Fraunces,Georgia,serif;margin:0 0 8px}
 .how{border-left:4px solid var(--acc);padding:6px 0 6px 14px;margin:14px 0}
 .ex{display:flex;gap:8px;flex-wrap:wrap}
 .ex button{font-weight:500}
+.wl{font:800 clamp(38px,9vw,60px)/1 Fraunces,Georgia,serif;margin:4px 0;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.wl .g{color:var(--ok)}.wl .r{color:var(--bad);text-decoration:underline 4px;text-underline-offset:7px}
+.ring{display:flex;align-items:center;gap:6px;font:700 26px/1 Inter,sans-serif}
+.ipa .r{color:var(--bad);font-weight:700}
+table.an{width:100%;border-collapse:collapse;margin-top:14px;font-size:15px}
+table.an th{background:var(--chip);text-align:left;padding:8px 10px;font-weight:600;font-size:13px;color:var(--mut)}
+table.an td{border-top:1px solid var(--line);padding:9px 10px;vertical-align:top}
+table.an td:first-child{width:34%;white-space:nowrap;font-weight:600}
+.spk{all:unset;cursor:pointer;margin-left:6px;color:var(--acc);font-size:15px;padding:4px}
+.spk:focus-visible{outline:2px solid var(--acc)}
+.exc{color:var(--ok);font-weight:700}.bd{color:var(--bad);font-weight:700}
+.tipt{font-size:13.5px;color:var(--mut);margin-top:4px;line-height:1.45}
+.mini{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.mini .mo .cap{padding:6px 8px 8px;font-size:12.5px}.mini .lab{font-size:16px!important}
+.sent button.okb{all:unset;cursor:pointer;color:var(--ok);border-radius:6px}
+.dq{display:flex;gap:8px;flex-wrap:wrap}.dq input{flex:1 1 200px;min-height:46px;font-size:16px;border-radius:12px;border:1px solid var(--line);background:transparent;padding:0 12px}
+.def{margin-top:12px}.def b{display:block;margin-top:8px}
 </style>
+<section class="card" id="dc" hidden>
+  <h2>Dictionary</h2>
+  <form class="dq" id="dq"><input id="dqi" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Type any English word" aria-label="Word"><button class="pri">Look up</button></form>
+  <div id="dres" class="def"></div>
+</section>
 <section class="card" id="fix" hidden></section>
 
 <style>
@@ -183,18 +204,18 @@ function speak(text,slow){if(noVoice)return;stopClip();
  setTimeout(()=>{try{ss.speak(u);setTimeout(()=>{if(!ss.speaking&&!ss.pending)return;ss.resume()},250)}catch(e){}},120)}
 
 /* ---------- state ---------- */
-let si=0,word=null,marks=null,heardMap={},recURL=null;
+let si=0,word=null,marks=null,heardMap={},recURL=null,okSet=new Set(),dict=false,wpct={};
 const tgt=()=>word?word:SEN[si][0];
 const F=()=>SEN[si][1];
 function draw(){
  const [s,f]=SEN[si];$('num').textContent=word?'':'Sentence '+(si+1)+' of '+SEN.length;
- const ss=[...new Set(Object.values(word?{[norm(word)]:f[norm(word)]}:f).map(x=>x[1]))];
+ const ss=dict?[]:[...new Set(Object.values(word?{[norm(word)]:f[norm(word)]}:f).filter(Boolean).map(x=>x[1]))];
  $('tags').innerHTML=ss.map(k=>`<span class="tag">${esc(SND[k].n)}</span>`).join('');
  $('ask').textContent=word?'Say this word.':'Say this sentence.';
  const parts=(word||s).split(' ');
- $('sent').innerHTML=parts.map((p,i)=>{const st=marks&&marks[i];if(st==='bad')return`<button class="w bad" data-w="${esc(norm(p))}">${esc(p)}</button>`;return`<span class="w ${st==='ok'?'ok':''}">${esc(p)}</span>`}).join('');
- $('ipa').textContent=word&&f[norm(word)]?'/'+f[norm(word)][0]+'/':'';
- $('back').hidden=!word;$('prev').hidden=!!word;$('next').hidden=!!word;$('mine').hidden=!recURL;
+ $('sent').innerHTML=parts.map((p,i)=>{const st=marks&&marks[i];if(st==='bad')return`<button class="w bad" data-w="${esc(norm(p))}">${esc(p)}</button>`;if(st==='ok')return`<button class="w okb" data-w="${esc(norm(p))}">${esc(p)}</button>`;return`<span class="w ${st==='ok'?'ok':''}">${esc(p)}</span>`}).join('');
+ $('ipa').innerHTML=word?(f[norm(word)]&&!dict?'/'+esc(f[norm(word)][0])+'/':(pron(word)?ipaHTML(pron(word)):'')):'';
+ $('back').hidden=!word||dict;$('num').textContent=dict?'Dictionary':$('num').textContent;$('prev').hidden=!!word;$('next').hidden=!!word;$('mine').hidden=!recURL;
 }
 function align(a,b){const n=a.length,m=b.length,L=Array.from({length:n+1},()=>Array(m+1).fill(0));
  for(let i=n-1;i>=0;i--)for(let j=m-1;j>=0;j--)L[i][j]=eqW(a[i],b[j])?L[i+1][j+1]+1:Math.max(L[i+1][j],L[i][j+1]);
@@ -205,12 +226,13 @@ function eqW(t,h){return t===h||(ACC[t]||[]).includes(h)}
 function check(text){
  const raw=tgt(),words=raw.split(' '),tw=words.map(norm),hw=toks(text),f=F();
  if(!hw.length){bub('Nothing heard. Try again a bit louder.');return}
- const al=align(tw,hw);marks=al.map(a=>a&&a.ok?'ok':'bad');heardMap={};
+ const al=align(tw,hw);marks=al.map(a=>a&&a.ok?'ok':'bad');heardMap={};okSet=new Set(tw.filter((w,i)=>marks[i]==='ok'));
  al.forEach((a,i)=>{if(!a.ok)heardMap[tw[i]]=a.h;const fx=f[tw[i]];if(fx){const k=fx[1];const r=P.snd[k]||(P.snd[k]=[0,0]);r[1]++;if(a.ok)r[0]++}});save();
- const ok=marks.filter(x=>x==='ok').length,pct=Math.round(ok/marks.length*100),bad=tw.filter((w,i)=>marks[i]==='bad');
- const r=$('res');r.hidden=false;r.innerHTML=`<b>${pct}%</b> clear · Heard: “${esc(text.trim())}”<br><span class="mut">${bad.length?'Tap a red word to see how to fix it.':'Every word came through. Nice!'}</span>`;
+ wpct={};tw.forEach((w,i)=>{const a=CMU?analyze(w,heardMap[w],marks[i]==='ok'):null;wpct[w]=a&&a.pct!=null?a.pct:(marks[i]==='ok'?100:0)});
+ const pct=Math.round(tw.reduce((a,w)=>a+wpct[w],0)/tw.length),bad=tw.filter((w,i)=>marks[i]==='bad');
+ const r=$('res');r.hidden=false;r.innerHTML=`<b>${pct}%</b> clear · Heard: “${esc(text.trim())}”<br><span class="mut">${bad.length?'Tap any word for its sound-by-sound analysis.':'Every word came through. Tap a word for details.'}</span>${CMU&&!word?`<div class="tipt" style="margin-top:6px">${tw.map(w=>`${esc(w)} <b style="color:${wpct[w]>=80?'var(--ok)':wpct[w]>=50?'#ff9a3d':'var(--bad)'}">${wpct[w]}%</b>`).join(' · ')}</div>`:''}`;
  draw();bub(bad.length?'Tap a red word':'All clear!');
- if(bad.length===1)openFix(bad[0]);
+ if(word)openFix(tw[0]);else if(bad.length===1)openFix(bad[0]);
 }
 function bub(t,live){$('bubt').textContent=t;$('bub').classList.toggle('on',!!live)}
 
@@ -218,7 +240,14 @@ function bub(t,live){$('bubt').textContent=t;$('bub').classList.toggle('on',!!li
 function openFix(w,sndOnly){
  const f=F(),fx=f[w],k=sndOnly||(fx?fx[1]:null),S=k?SND[k]:null,h=sndOnly?null:heardMap[w];
  const wk=fx&&h?(fx[2][h]||S.dw):S?S.dw:null,W=wk?WR[wk]:null;
- const disp=sndOnly?S.ex:(SEN[si][0].split(' ').find(x=>norm(x)===w)||w).replace(/[.,]/g,'');
+ const disp=sndOnly?S.ex:(dict&&word?word:(SEN[si][0].split(' ').find(x=>norm(x)===w)||w)).replace(/[.,!?]/g,'');
+ const isOk=okSet.has(w),A=!sndOnly&&CMU&&(heardMap[w]!==undefined||isOk)?analyze(disp,heardMap[w],isOk):null;
+ if(A){let hh=`<div class="fixh"><span class="tag" style="background:${A.pct===100?'var(--ok)':'var(--bad)'};color:#fff">${A.pct===100?'Clear':'Needs work'}</span><button id="fxc">Close</button></div>`+analysisHTML(disp,A)+
+  `<div class="row" style="margin-top:14px"><button class="pri" data-say="${esc(disp)}">▶ Correct</button><button data-slow="${esc(disp)}">Slow</button>${recURL?`<button data-me="${esc(w)}">▶ Me</button>`:''}</div>`;
+  if(!isOk)hh+=`<div class="heard">${heardMap[w]?`It sounded like <b>“${esc(heardMap[w])}”</b> <button data-say="${esc(heardMap[w])}" style="min-height:36px;margin-left:6px">▶ Hear that</button>`:'This word was missing from what was heard. Say it clearly, don\'t swallow it.'}</div>`;
+  else hh+=`<p class="mut" style="font-size:13.5px">“Excellent” means the word came through as intended. Keep practising the stressed syllable to sound more natural.</p>`;
+  if(!(dict&&word))hh+=`<div class="row" style="margin-top:12px"><button class="pri" data-prac="${esc(disp)}">🎤 Practice this word</button></div>`;
+  const fx_=$('fix');fx_.innerHTML=hh;fx_.hidden=false;fx_.scrollIntoView({behavior:'smooth',block:'start'});return}
  const exs=k?[...new Set(SEN.flatMap(x=>Object.entries(x[1]).filter(e=>e[1][1]===k).map(e=>e[0])))].slice(0,8):[];
  let h1=`<div class="fixh"><span class="tag" style="background:var(--bad);color:#fff">${sndOnly?'Sound card':'Needs work'}</span><button id="fxc">Close</button></div>
  <div class="fixw">${esc(disp)}</div>${fx&&!sndOnly?`<div class="ipa">/${esc(fx[0])}/</div>`:''}
@@ -231,6 +260,60 @@ function openFix(w,sndOnly){
  if(!sndOnly)h1+=`<div class="row" style="margin-top:16px"><button class="pri" data-prac="${esc(disp)}">🎤 Practice this word</button></div>`;
  const fx_=$('fix');fx_.innerHTML=h1;fx_.hidden=false;fx_.scrollIntoView({behavior:'smooth',block:'start'});
 }
+
+
+/* ---------- sound-by-sound analysis (CMU pronouncing dictionary) ---------- */
+let CMU=null;
+fetch('cmu.txt').then(r=>r.ok?r.text():Promise.reject()).then(t=>{const m=new Map();for(const l of t.split('\n')){const i=l.indexOf(' ');if(i>0)m.set(l.slice(0,i).replace(/'/g,''),l.slice(i+1).split(' '))}CMU=m;draw()}).catch(()=>{});
+const PH={AA:['ɑ','father','Open your mouth wide, tongue low and back.'],AE:['æ','cat','Drop your jaw and push your tongue forward and low, between Spanish "e" and "a".',null],AH:['ʌ','cup','Short, relaxed "uh"; mouth barely open. Unstressed it is a quick, weak "uh".'],AO:['ɔ','thought','Lips a little round, tongue low and back.'],AW:['aʊ','now','Start on "a" and glide to "u".'],AY:['aɪ','my','Start on "a" and glide to "i".'],B:['b','bat','Lips together, release with voice.','b'],CH:['tʃ','chair','Tongue on the ridge like a T, then release straight into SH.','t'],D:['d','day','Tongue tip on the ridge behind your top teeth, release with voice.','t'],DH:['ð','this','Tongue tip on the edge of your upper teeth, air leaks through, voice on (it buzzes). Not D.','th'],EH:['ɛ','bed','Like Spanish "e", a little more open.'],ER:['ɝ','bird','Tongue pulled back, tip touches nothing, lips slightly round. No vowel before the R.','r'],EY:['eɪ','day','Spanish "ei": start on "e" and glide to "i".'],F:['f','fan','Top teeth on your bottom lip, blow air.','v'],G:['g','go','Back of the tongue against the soft palate, release with voice.'],HH:['h','hat','Just breath, much softer than Spanish "j".'],IH:['ɪ','sit','Short and relaxed, a bit lower than "ee", no smile.','i'],IY:['i','see','Long and tense, tongue high and forward, small smile.','ee'],JH:['dʒ','job','Like CH but with voice: "dj".','t'],K:['k','cat','Back of the tongue against the soft palate, release with a puff of air.'],L:['l','light','Tip on the ridge behind your top teeth; at the end of a word, hold it.','t'],M:['m','man','Lips closed, hum.','b'],N:['n','no','Tip on the ridge, air through your nose.','t'],NG:['ŋ','sing','Back of the tongue up, air through your nose. Don\'t add a "g" at the end.'],OW:['oʊ','go','Start on "o" and round toward "u".'],OY:['ɔɪ','boy','"o" gliding to "i".'],P:['p','pen','Lips together, release with a puff of air.','b'],R:['r','red','Tip lifts and pulls back without touching anything. No tap, no trill.','r'],S:['s','see','Tongue close to the ridge, hiss with no voice.','s'],SH:['ʃ','she','Tongue pulled back a little, lips rounded forward, steady air.','sh'],T:['t','top','Tip on the ridge, release with a puff of air.','t'],TH:['θ','think','Tongue tip between your front teeth, blow air through. Don\'t touch the roof of your mouth.','th'],UH:['ʊ','book','Short, relaxed "u", lips slightly round.'],UW:['u','food','Long "u", lips rounded.'],V:['v','very','Top teeth rest on your bottom lip and buzz. Lips never close.','v'],W:['w','we','Round your lips like "u" and open quickly.'],Y:['j','yes','Like Spanish "i" gliding into the vowel.'],Z:['z','zoo','Tongue like S but voice on: it buzzes like a bee.','s'],ZH:['ʒ','vision','Like SH but with voice.','sh']};
+const SPL={AA:'a o ah aa al',AE:'a ai au',AH:'a e i o u ou io oo ai',AO:'o a au aw ou al augh ough oa',AW:'ou ow',AY:'i y ie igh ai ei uy ye',B:'b bb',CH:'ch tch t c',D:'d dd ed',DH:'th',EH:'e ea a ai ie',ER:'er ir ur or ear ar our r re',EY:'a ai ay ei ey ea eigh',F:'f ff ph gh',G:'g gg gu gh',HH:'h wh',IH:'i y e ui ie',IY:'e ee ea y ie i ey ei',JH:'j g dg dge ge gi',K:'k c ck ch q cc x',L:'l ll le',M:'m mm mb',N:'n nn kn gn',NG:'ng n',OW:'o oa ow oe ou ough',OY:'oi oy',P:'p pp',R:'r rr wr',S:'s ss c ce sc x',SH:'sh ti ci s ch ssi si',T:'t tt ed th',TH:'th',UH:'oo u ou',UW:'oo u ew ue o ou ui',V:'v f',W:'w u o wh',Y:'y i u',Z:'z s zz es x',ZH:'s g si'};
+for(const k in SPL)SPL[k]=SPL[k].split(' ');
+const SIL='ehwkbglu';
+const base=p=>p.replace(/\d/g,'');
+const isV=p=>/^(AA|AE|AH|AO|AW|AY|EH|ER|EY|IH|IY|OW|OY|UH|UW)$/.test(base(p));
+const ipa1=p=>{const b=base(p);if(b==='AH'&&/0/.test(p))return'ə';if(b==='ER'&&/0/.test(p))return'ɚ';return(PH[b]||['?'])[0]};
+function ipaHTML(ph,bad){let o='',st=ph.findIndex(p=>/1/.test(p));let mark=-1;if(st>=0){mark=st;while(mark>0&&!isV(ph[mark-1]))mark--;if(mark>0&&mark<st&&mark!==st)mark=Math.max(mark,st-1);if(ph.length<4)mark=-1}
+ ph.forEach((p,i)=>{if(i===mark)o+='ˈ';const c=esc(ipa1(p));o+=bad&&bad[i]?`<span class="r">${c}</span>`:c});return'/'+o+'/'}
+function pron(w){if(!CMU)return null;w=norm(w).replace(/ /g,'');return CMU.get(w)||null}
+const G2={tch:'CH',dge:'JH',igh:'AY',th:'TH',sh:'SH',ch:'CH',ph:'F',ck:'K',ng:'NG',qu:'K W',wh:'W',ee:'IY',ea:'IY',oo:'UW',ou:'AW',ow:'OW',ai:'EY',ay:'EY',oi:'OY',oy:'OY',er:'ER',ir:'ER',ur:'ER',ar:'AA R',or:'AO R',a:'AE',b:'B',c:'K',d:'D',e:'EH',f:'F',g:'G',h:'HH',i:'IH',j:'JH',k:'K',l:'L',m:'M',n:'N',o:'AA',p:'P',q:'K',r:'R',s:'S',t:'T',u:'AH',v:'V',w:'W',x:'K S',y:'Y',z:'Z'};
+function g2p(w){w=w.replace(/[^a-z]/g,'');if(w.length>3)w=w.replace(/e$/,'');w=w.replace(/([bcdfgklmnprstvz])\1/g,'$1');const o=[];let i=0;
+ while(i<w.length){let k=3;for(;k>0;k--){const c=w.slice(i,i+k);if(G2[c]){let ph=G2[c];if(c==='y'&&i>0)ph='IY';o.push(...ph.split(' '));break}}i+=k||1}return o}
+function pronH(hw){hw=norm(hw).replace(/ /g,'');const d=pron(hw);if(d)return d;if(!CMU)return null;
+ for(let k=1;k<=3;k++){const a=pron(hw.slice(k));if(a&&hw.length-k>2)return g2p(hw.slice(0,k)).concat(a);const b=pron(hw.slice(0,-k));if(b&&hw.length-k>2)return b.concat(g2p(hw.slice(-k)))}
+ return g2p(hw)}
+function letterMap(word,ph){const L=word.toLowerCase().replace(/[^a-z]/g,''),n=L.length,m=ph.length,INF=1e9;
+ const dp=Array.from({length:n+1},()=>Array(m+1).fill(INF)),bk=Array.from({length:n+1},()=>Array(m+1).fill(null));dp[0][0]=0;
+ for(let i=0;i<=n;i++)for(let j=0;j<=m;j++){const c=dp[i][j];if(c>=INF)continue;
+  if(i<n){const v=c+(SIL.includes(L[i])?0.8:3);if(v<dp[i+1][j]){dp[i+1][j]=v;bk[i+1][j]=[i,j,0]}}
+  if(j<m){const sp=SPL[base(ph[j])]||[];for(let k=0;k<=4&&i+k<=n;k++){const ch=L.slice(i,i+k);const v=c+(k===0?2.5:sp.includes(ch)?0:(k===1?2:6));if(v<dp[i+k][j+1]){dp[i+k][j+1]=v;bk[i+k][j+1]=[i,j,1]}}}}
+ const span=Array(m).fill(null),owner=Array(n).fill(-1);let i=n,j=m;while(i>0||j>0){const b=bk[i][j];if(!b)break;if(b[2]){span[j-1]=[b[0],i];for(let q=b[0];q<i;q++)owner[q]=j-1}i=b[0];j=b[1]}
+ for(let q=0;q<n;q++)if(owner[q]<0)owner[q]=q>0?owner[q-1]:owner.findIndex(x=>x>=0);return owner}
+function phAlign(t,h){const n=t.length,m=h.length,d=Array.from({length:n+1},(_,i)=>[i*1]);for(let j=1;j<=m;j++)d[0][j]=j;
+ const flap=i=>i>0&&i<n-1&&isV(t[i-1])&&isV(t[i+1]);
+ const same=(i,b)=>{const a=base(t[i]);b=base(b);return a===b||(flap(i)&&/^(T|D)$/.test(a)&&/^(T|D)$/.test(b))||(a==='AH'&&b==='IH'&&/0/.test(t[i]))};
+ const sc=(i,b)=>{if(same(i,b))return 0;return isV(t[i])===isV(b)?0.8:1.6};
+ for(let i=1;i<=n;i++)for(let j=1;j<=m;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+sc(i-1,h[j-1]));
+ const res=Array(n).fill(null),extra=[];let i=n,j=m;
+ while(i>0||j>0){if(i>0&&j>0&&d[i][j]===d[i-1][j-1]+sc(i-1,h[j-1])){res[i-1]=same(i-1,h[j-1])?{ok:1}:{sub:h[j-1]};i--;j--}else if(i>0&&d[i][j]===d[i-1][j]+1){res[i-1]={miss:1};i--}else{extra.unshift(h[j-1]);j--}}
+ return{res,extra}}
+function analyze(w,heard,ok){const t=pron(w);if(!t)return null;
+ if(ok)return{t,res:t.map(()=>({ok:1})),extra:[],pct:100};
+ const hs=heard?toks(heard):[];let best=null;
+ for(const hw of hs.length?hs:['']){const h=hw?pronH(hw):[];if(hw&&!h)continue;const a=phAlign(t,h||[]);a.pct=Math.round(100*a.res.filter(x=>x.ok).length/(t.length+a.extra.length));a.hw=hw;if(!best||a.pct>best.pct)best=a}
+ if(!best)return{t,res:t.map(()=>({unk:1})),extra:[],pct:null,hw:heard};
+ best.t=t;return best}
+function ringSVG(p){const c=2*Math.PI*15,col=p>=80?'var(--ok)':p>=50?'#ff9a3d':'var(--bad)';return`<span class="ring" style="color:${col}"><svg width="36" height="36" viewBox="0 0 36 36"><circle cx="18" cy="18" r="15" fill="none" stroke="var(--line)" stroke-width="4"/><circle cx="18" cy="18" r="15" fill="none" stroke="${col}" stroke-width="4" stroke-linecap="round" stroke-dasharray="${c*p/100} ${c}" transform="rotate(-90 18 18)"/></svg>${p}%</span>`}
+function analysisHTML(disp,a){const bad=a.res.map(x=>!x.ok);const own=letterMap(disp,a.t);let li=0;
+ const letters=[...disp].map(ch=>{if(!/[a-z]/i.test(ch))return esc(ch);const o=own[li++];const cl=a.pct==null?'':(o>=0&&bad[o]?'r':'g');return`<span class="${cl}">${esc(ch)}</span>`}).join('');
+ let h=`<div class="wl"><span>${letters}</span>${a.pct!=null?ringSVG(a.pct):''}</div><div class="ipa">${ipaHTML(a.t,a.pct==null?null:bad)}</div>`;
+ h+=`<table class="an"><thead><tr><th>Sound</th><th>You said</th></tr></thead><tbody>`;
+ a.t.forEach((p,i)=>{const b=base(p),P=PH[b]||['?','',''],r=a.res[i];
+  let you;if(r.ok)you='<span class="exc">Excellent</span>';else if(r.unk)you='<span class="mut">Couldn\'t analyse what was heard</span>';
+  else if(r.miss)you=`<span class="bd">Missing</span><div class="tipt">This sound didn't come through. ${esc(P[2])}</div>`;
+  else{const H=PH[base(r.sub)]||['?','',''];you=`<span class="bd">/${esc(ipa1(r.sub))}/</span><button class="spk" data-say="${esc(H[1])}" aria-label="Hear ${esc(H[1])}">🔊</button><div class="tipt">You made /${esc(ipa1(r.sub))}/ as in “${esc(H[1])}” instead of /${esc(ipa1(p))}/ as in “${esc(P[1])}”. ${esc(P[2])}</div>${P[3]&&MO[P[3]]?`<div class="mini"><div class="mo">${mouth(P[3])}<div class="cap"><div class="lab"><span class="ic y">✓</span>/${esc(ipa1(p))}/</div></div></div>${H[3]&&MO[H[3]]&&H[3]!==P[3]?`<div class="mo">${mouth(H[3])}<div class="cap"><div class="lab"><span class="ic n">✕</span>/${esc(ipa1(r.sub))}/</div></div></div>`:''}</div>`:''}`}
+  h+=`<tr><td>/${esc(ipa1(p))}/<button class="spk" data-say="${esc(P[1])}" aria-label="Hear ${esc(P[1])}">🔊</button><div class="tipt">as in “${esc(P[1])}”</div></td><td>${you}</td></tr>`});
+ if(a.extra&&a.extra.length)h+=`<tr><td class="bd">Extra</td><td><span class="bd">/${a.extra.map(x=>esc(ipa1(x))).join(' ')}/</span><div class="tipt">You added a sound that isn't in the word${a.extra.some(x=>base(x)==='EH'||base(x)==='IH')?', often an "e" before S':''}.</div></td></tr>`;
+ return h+'</tbody></table>'}
 
 /* ---------- recording ---------- */
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
@@ -299,8 +382,19 @@ $('prev').onclick=()=>go(si-1);$('next').onclick=()=>go(si+1);
 $('back').onclick=()=>{word=null;marks=null;$('res').hidden=true;draw()};
 function drawFo(){const ks=Object.keys(P.snd).filter(k=>SND[k]&&P.snd[k][1]).map(k=>[k,Math.round(P.snd[k][0]/P.snd[k][1]*100)]).sort((a,b)=>a[1]-b[1]);
  $('fal').innerHTML=ks.length?ks.map(([k,p])=>{const S=SND[k],W=WR[S.dw];return`<div class="fc"><div class="t"><span class="s">${esc(S.n)} <span class="mut" style="font:500 15px Inter">· ${esc(S.ex)}</span></span><span class="pct" style="background:${p<40?'#ff7a8a':p<75?'#ffa057':'#7ad7a0'}">${p}%</span></div><p class="mut" style="margin:6px 0 10px">${esc(W?'Common slip: '+W[0]+'. ':'')}${esc(S.how)}</p><button data-snd="${k}">See mouth position</button></div>`}).join(''):'<p class="mut">Record a few sentences first. Each sound gets a score here.</p>'}
-$('tPr').onclick=()=>{$('tPr').setAttribute('aria-pressed','true');$('tFo').setAttribute('aria-pressed','false');$('pr').hidden=false;$('fo').hidden=true};
-$('tFo').onclick=()=>{$('tFo').setAttribute('aria-pressed','true');$('tPr').setAttribute('aria-pressed','false');$('pr').hidden=true;$('fix').hidden=true;$('fo').hidden=false;drawFo()};
+function tab(n){['tPr','tDi','tFo'].forEach(id=>$(id).setAttribute('aria-pressed',String(id===n)));
+ $('fo').hidden=n!=='tFo';$('dc').hidden=n!=='tDi';$('fix').hidden=true;
+ if(n==='tFo'){$('pr').hidden=true;drawFo();return}
+ if(n==='tPr'){dict=false;word=null;marks=null;$('res').hidden=true;$('pr').hidden=false;draw();return}
+ dict=true;$('pr').hidden=!word;if(word)draw();$('dqi').focus()}
+$('tPr').onclick=()=>tab('tPr');$('tDi').onclick=()=>tab('tDi');$('tFo').onclick=()=>tab('tFo');
+$('dq').onsubmit=e=>{e.preventDefault();const w=$('dqi').value.trim().split(/\s+/)[0]||'';const d=$('dres');if(!w)return;
+ if(CMU&&!pron(w)){d.innerHTML=`<p class="bad">“${esc(w)}” isn't in the pronunciation dictionary. Check the spelling.</p>`;$('pr').hidden=true;return}
+ dict=true;word=w.toLowerCase();marks=null;heardMap={};okSet=new Set();recURL=null;$('res').hidden=true;$('fix').hidden=true;$('pr').hidden=false;draw();
+ d.innerHTML='<p class="mut">Looking up the meaning…</p>';
+ fetch('https://api.dictionaryapi.dev/api/v2/entries/en/'+encodeURIComponent(word)).then(r=>r.ok?r.json():Promise.reject()).then(j=>{const m=(j[0]&&j[0].meanings||[])[0],df=m&&m.definitions&&m.definitions[0];if(!df)throw 0;
+  d.innerHTML=`<b>Definition${m.partOfSpeech?' · '+esc(m.partOfSpeech):''}</b>${esc(df.definition)}${df.example?`<b>Example</b>${esc(df.example)}`:''}`}).catch(()=>{d.innerHTML='<p class="mut">No definition found, but you can still practise it below.</p>'});
+ $('pr').scrollIntoView({behavior:'smooth',block:'start'})};
 $('rst').onclick=()=>{P={snd:{}};save();drawFo()};
 const inFrame=window.self!==window.top;
 $('foot').textContent=inFrame?'Inside the Claude app the page can\'t hear you directly: on iPhone use your keyboard\'s 🎤. Opened in Safari or Chrome from a normal website, the Record button records you, lets you replay yourself, and checks each word.':'Record uses your browser\'s speech recognition; your audio stays on this device.';
