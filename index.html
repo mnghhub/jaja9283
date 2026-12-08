@@ -175,9 +175,12 @@ function mouth(k){const m=MO[k];if(!m)return'';const j=m.jaw,[tx,ty]=m.tip,[px,p
 
 /* ---------- speech out ---------- */
 let T=null,D=null,noVoice=false;
-function speak(text,slow){if(noVoice)return;
+function speak(text,slow){if(noVoice)return;stopClip();
  if(T){T.speak(text,{language:'en-US',rate:slow?0.7:1}).catch(e=>{if(e&&e.code==='not_granted')noVoice=true});return}
- if('speechSynthesis'in window){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='en-US';u.rate=slow?0.55:0.92;const v=speechSynthesis.getVoices().find(v=>/^en[-_]US/i.test(v.lang));if(v)u.voice=v;speechSynthesis.speak(u)}}
+ if(!('speechSynthesis'in window))return;const ss=speechSynthesis;
+ try{ss.cancel();ss.resume()}catch(e){}
+ const u=new SpeechSynthesisUtterance(text);u.lang='en-US';u.rate=slow?0.55:0.92;const v=ss.getVoices().find(v=>/^en[-_]US/i.test(v.lang));if(v)u.voice=v;
+ setTimeout(()=>{try{ss.speak(u);setTimeout(()=>{if(!ss.speaking&&!ss.pending)return;ss.resume()},250)}catch(e){}},120)}
 
 /* ---------- state ---------- */
 let si=0,word=null,marks=null,heardMap={},recURL=null;
@@ -219,7 +222,7 @@ function openFix(w,sndOnly){
  const exs=k?[...new Set(SEN.flatMap(x=>Object.entries(x[1]).filter(e=>e[1][1]===k).map(e=>e[0])))].slice(0,8):[];
  let h1=`<div class="fixh"><span class="tag" style="background:var(--bad);color:#fff">${sndOnly?'Sound card':'Needs work'}</span><button id="fxc">Close</button></div>
  <div class="fixw">${esc(disp)}</div>${fx&&!sndOnly?`<div class="ipa">/${esc(fx[0])}/</div>`:''}
- <div class="row"><button class="pri" data-say="${esc(disp)}">▶ Correct</button><button data-slow="${esc(disp)}">Slow</button>${recURL&&!sndOnly?'<button data-mine>▶ Me</button>':''}</div>`;
+ <div class="row"><button class="pri" data-say="${esc(disp)}">▶ Correct</button><button data-slow="${esc(disp)}">Slow</button>${recURL&&!sndOnly?`<button data-me="${esc(w)}">▶ Me</button>`:''}</div>`;
  if(!sndOnly)h1+=`<div class="heard">${h?`It sounded like <b>“${esc(h)}”</b> <button data-say="${esc(h)}" style="min-height:36px;margin-left:6px">▶ Hear that</button>`:'This word was missing from what was heard. Say it clearly, don\'t swallow it.'}</div>`;
  if(S){h1+=`<h2 style="margin-top:14px">${W&&W[0]!==S.n?'You\'re saying '+esc(W[0])+' instead of '+esc(S.n.replace(' sound','')):esc(S.n)}</h2>`;
   if(S.m)h1+=`<div class="cmp"><div class="mo">${mouth(S.m)}<div class="cap"><div class="lab"><span class="ic y">✓</span>${esc(S.n.replace(' sound',''))}</div><div class="mut">Do this.${S.voiced?' Voice on: it buzzes.':''}</div></div></div>${W&&W[1]&&W[1]!==S.m?`<div class="mo">${mouth(W[1])}<div class="cap"><div class="lab"><span class="ic n">✕</span>${esc(W[0])}</div><div class="mut">${esc(W[2])}</div></div></div>`:''}</div>`;
@@ -265,12 +268,29 @@ $('tf').onsubmit=e=>{e.preventDefault();check($('ti').value);$('ti').value=''};
 
 /* ---------- events ---------- */
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
- if(d.say)speak(d.say,false);else if(d.slow)speak(d.slow,true);else if('mine'in d)$('mine').click();
+ if(d.say)speak(d.say,false);else if(d.slow)speak(d.slow,true);else if(d.me)playWord(d.me);
  else if(d.w)openFix(d.w);else if(d.prac){word=d.prac;marks=null;$('res').hidden=true;$('fix').hidden=true;draw();$('pr').scrollIntoView({behavior:'smooth'})}
  else if(d.snd){$('tPr').click();openFix(null,d.snd)}
  else if(b.id==='fxc')$('fix').hidden=true});
 $('lis').onclick=()=>speak(tgt(),false);$('slo').onclick=()=>speak(tgt(),true);
-$('mine').onclick=()=>{if(recURL){const a=new Audio(recURL);a.play().catch(()=>{})}};
+$('mine').onclick=()=>playClip(null);
+/* ---------- playback of your own take (Web Audio, so a single word can be cut out) ---------- */
+let AC=null,BUF=null,BUFURL=null,SRC=null,VOX=null;
+function stopClip(){if(SRC){try{SRC.onended=null;SRC.stop()}catch(e){}SRC=null}}
+async function getBuf(){if(BUF&&BUFURL===recURL)return BUF;AC=AC||new (window.AudioContext||window.webkitAudioContext)();
+ const ab=await(await fetch(recURL)).arrayBuffer();BUF=await new Promise((ok,no)=>{const p=AC.decodeAudioData(ab,ok,no);if(p&&p.then)p.then(ok,no)});BUFURL=recURL;
+ const d=BUF.getChannelData(0),hop=Math.round(BUF.sampleRate*0.02),rms=[];for(let i=0;i+hop<=d.length;i+=hop){let q=0;for(let j=i;j<i+hop;j++)q+=d[j]*d[j];rms.push(Math.sqrt(q/hop))}
+ const so=[...rms].sort((x,y)=>x-y),fl=so[Math.floor(so.length*.2)]||0,mx=so[so.length-1]||0,th=fl+(mx-fl)*.2;let a=rms.findIndex(v=>v>th),b=rms.length-1;while(b>0&&rms[b]<=th)b--;
+ VOX=a<0?[0,BUF.duration]:[a*.02,(b+1)*.02];return BUF}
+async function playClip(range){if(!recURL)return;try{if('speechSynthesis'in window)speechSynthesis.cancel();const buf=await getBuf();if(AC.state!=='running')await AC.resume();stopClip();
+ const s=AC.createBufferSource();s.buffer=buf;s.connect(AC.destination);SRC=s;s.onended=()=>{SRC=null;setTimeout(()=>{if(!SRC&&AC)AC.suspend().catch(()=>{})},300)};
+ if(range){const st=Math.max(0,range[0]),en=Math.min(buf.duration,range[1]);s.start(0,st,Math.max(.25,en-st))}else s.start(0)}catch(e){const a=new Audio(recURL);a.play().catch(()=>{})}}
+const syl=w=>Math.max(1,(w.toLowerCase().replace(/e$/,'').match(/[aeiouy]+/g)||[]).length);
+async function playWord(w){if(!recURL)return;if(word){playClip(null);return}
+ try{await getBuf()}catch(e){playClip(null);return}
+ const ws=SEN[si][0].split(' ').map(norm),i=ws.indexOf(w);if(i<0){playClip(null);return}
+ const wt=ws.map(x=>syl(x)+.4),tot=wt.reduce((a,b)=>a+b,0),pre=wt.slice(0,i).reduce((a,b)=>a+b,0),[vs,ve]=VOX,L=ve-vs;
+ playClip([vs+L*pre/tot-.15,vs+L*(pre+wt[i])/tot+.2])}
 const go=n=>{si=(n+SEN.length)%SEN.length;word=null;marks=null;recURL=null;$('res').hidden=true;$('fix').hidden=true;draw()};
 $('prev').onclick=()=>go(si-1);$('next').onclick=()=>go(si+1);
 $('back').onclick=()=>{word=null;marks=null;$('res').hidden=true;draw()};
