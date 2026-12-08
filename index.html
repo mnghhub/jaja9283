@@ -242,8 +242,7 @@ function openFix(w,sndOnly){
  const wk=fx&&h?(fx[2][h]||S.dw):S?S.dw:null,W=wk?WR[wk]:null;
  const disp=sndOnly?S.ex:(dict&&word?word:(SEN[si][0].split(' ').find(x=>norm(x)===w)||w)).replace(/[.,!?]/g,'');
  const isOk=okSet.has(w),A=!sndOnly&&CMU&&(heardMap[w]!==undefined||isOk)?analyze(disp,heardMap[w],isOk):null;
- if(A){let hh=`<div class="fixh"><span class="tag" style="background:${A.pct===100?'var(--ok)':'var(--bad)'};color:#fff">${A.pct===100?'Clear':'Needs work'}</span><button id="fxc">Close</button></div>`+analysisHTML(disp,A)+
-  `<div class="row" style="margin-top:14px"><button class="pri" data-say="${esc(disp)}">▶ Correct</button><button data-slow="${esc(disp)}">Slow</button>${recURL?`<button data-me="${esc(w)}">▶ Me</button>`:''}</div>`;
+ if(A){let hh=`<div class="fixh"><span class="tag" style="background:${A.pct===100?'var(--ok)':'var(--bad)'};color:#fff">${A.pct===100?'Clear':'Needs work'}</span><button id="fxc">Close</button></div>`+analysisHTML(disp,A,`<div class="row" style="margin-top:12px"><button class="pri" data-say="${esc(disp)}">▶ Correct</button><button data-slow="${esc(disp)}">Slow</button>${recURL?`<button data-me="${esc(w)}">▶ Me</button>`:''}</div>`);
   if(!isOk)hh+=`<div class="heard">${heardMap[w]?`It sounded like <b>“${esc(heardMap[w])}”</b> <button data-say="${esc(heardMap[w])}" style="min-height:36px;margin-left:6px">▶ Hear that</button>`:'This word was missing from what was heard. Say it clearly, don\'t swallow it.'}</div>`;
   else hh+=`<p class="mut" style="font-size:13.5px">“Excellent” means the word came through as intended. Keep practising the stressed syllable to sound more natural.</p>`;
   if(!(dict&&word))hh+=`<div class="row" style="margin-top:12px"><button class="pri" data-prac="${esc(disp)}">🎤 Practice this word</button></div>`;
@@ -303,9 +302,9 @@ function analyze(w,heard,ok){const t=pron(w);if(!t)return null;
  if(!best)return{t,res:t.map(()=>({unk:1})),extra:[],pct:null,hw:heard};
  best.t=t;return best}
 function ringSVG(p){const c=2*Math.PI*15,col=p>=80?'var(--ok)':p>=50?'#ff9a3d':'var(--bad)';return`<span class="ring" style="color:${col}"><svg width="36" height="36" viewBox="0 0 36 36"><circle cx="18" cy="18" r="15" fill="none" stroke="var(--line)" stroke-width="4"/><circle cx="18" cy="18" r="15" fill="none" stroke="${col}" stroke-width="4" stroke-linecap="round" stroke-dasharray="${c*p/100} ${c}" transform="rotate(-90 18 18)"/></svg>${p}%</span>`}
-function analysisHTML(disp,a){const bad=a.res.map(x=>!x.ok);const own=letterMap(disp,a.t);let li=0;
+function analysisHTML(disp,a,btns){const bad=a.res.map(x=>!x.ok);const own=letterMap(disp,a.t);let li=0;
  const letters=[...disp].map(ch=>{if(!/[a-z]/i.test(ch))return esc(ch);const o=own[li++];const cl=a.pct==null?'':(o>=0&&bad[o]?'r':'g');return`<span class="${cl}">${esc(ch)}</span>`}).join('');
- let h=`<div class="wl"><span>${letters}</span>${a.pct!=null?ringSVG(a.pct):''}</div><div class="ipa">${ipaHTML(a.t,a.pct==null?null:bad)}</div>`;
+ let h=`<div class="wl"><span>${letters}</span>${a.pct!=null?ringSVG(a.pct):''}</div><div class="ipa">${ipaHTML(a.t,a.pct==null?null:bad)}</div>${btns||''}`;
  h+=`<table class="an"><thead><tr><th>Sound</th><th>You said</th></tr></thead><tbody>`;
  a.t.forEach((p,i)=>{const b=base(p),P=PH[b]||['?','',''],r=a.res[i];
   let you;if(r.ok)you='<span class="exc">Excellent</span>';else if(r.unk)you='<span class="mut">Couldn\'t analyse what was heard</span>';
