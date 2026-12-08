@@ -15,7 +15,7 @@
    LAYOUT: one column: practice card with big round record button, fix card, focus areas. */
 :root{color-scheme:light dark;--bg:light-dark(#0f3b3a,#0a2423);--card:light-dark(#fbf6ec,#16302f);--ink:light-dark(#1c2b2a,#eef3ef);--mut:light-dark(#5e6f6b,#9fb3ae);--line:light-dark(#e3d9c6,#2c4a48);--chip:light-dark(#efe6d4,#1f3d3b);--acc:#ff8a3d;--ok:light-dark(#1f8a5b,#5fd39a);--bad:light-dark(#d23f52,#ff7a8a);--skin:light-dark(#c9b9a6,#55626a);--cav:light-dark(#3b2a2a,#1b1f26);--tng:#ec7fb2}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}*{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
 button,input{font:inherit;color:inherit}
 button{min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--chip);padding:0 14px;cursor:pointer;font-weight:600}
@@ -231,21 +231,31 @@ function openFix(w,sndOnly){
 
 /* ---------- recording ---------- */
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-let mode=null,rec=null,mr=null,chunks=[],stream=null,live=false,buf='';
-async function pickMode(){if(D)return'dict';if(SR&&navigator.mediaDevices&&navigator.mediaDevices.getUserMedia){try{stream=stream||await navigator.mediaDevices.getUserMedia({audio:true});return'native'}catch(e){return'type'}}return'type'}
+let mode=null,rec=null,mr=null,chunks=[],stream=null,live=false,buf='',last='',gen=0,wd=null;
+function pickMode(){if(D)return'dict';return SR?'native':'type'}
 function setLive(v){live=v;$('big').classList.toggle('live',v);$('bigt').textContent=v?'Stop':'Record';bub(v?'Listening…':'Tap to record',v)}
-function startNative(){buf='';recURL&&URL.revokeObjectURL(recURL);recURL=null;
- try{chunks=[];mr=new MediaRecorder(stream);mr.ondataavailable=e=>e.data.size&&chunks.push(e.data);mr.onstop=()=>{recURL=URL.createObjectURL(new Blob(chunks,{type:mr.mimeType||'audio/mp4'}));draw()};mr.start()}catch(e){mr=null}
- rec=new SR();rec.lang='en-US';rec.interimResults=true;rec.continuous=false;
- rec.onresult=e=>{let fin='',tmp='';for(const r of e.results)(r.isFinal?(fin+=r[0].transcript+' '):(tmp+=r[0].transcript));buf=fin;bub('Hearing: '+(fin+tmp).trim(),true)};
- rec.onerror=e=>{if(e.error==='not-allowed'){mode='type';showType()}};
- rec.onend=()=>{if(mr&&mr.state!=='inactive')mr.stop();setLive(false);if(buf.trim())check(buf);else if(mode!=='type')bub('Nothing heard. Tap and try again.')};
- rec.start();setLive(true)}
+function release(){try{if(mr&&mr.state!=='inactive')mr.stop()}catch(e){}if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}}
+function startNative(){
+ const my=++gen;buf='';last='';
+ if(rec){try{rec.onend=rec.onresult=rec.onerror=null;rec.abort()}catch(e){}rec=null}
+ release();if('speechSynthesis'in window)speechSynthesis.cancel();
+ if(recURL){URL.revokeObjectURL(recURL);recURL=null;$('mine').hidden=true}
+ const r=new SR();rec=r;r.lang='en-US';r.interimResults=true;r.continuous=false;r.maxAlternatives=1;
+ r.onstart=()=>{clearTimeout(wd)};
+ r.onresult=e=>{if(my!==gen)return;let fin='',tmp='';for(const x of e.results)(x.isFinal?(fin+=x[0].transcript+' '):(tmp+=x[0].transcript+' '));buf=fin;last=(fin+tmp).trim();bub('Hearing: '+last,true)};
+ r.onerror=e=>{if(my!==gen)return;if(e.error==='not-allowed'||e.error==='service-not-allowed'){mode='type';release();setLive(false);showType()}else if(e.error!=='aborted'&&e.error!=='no-speech')bub('Mic problem ('+e.error+'). Tap Record again.')};
+ r.onend=()=>{if(my!==gen)return;clearTimeout(wd);release();rec=null;setLive(false);const t=(buf.trim()||last);if(t)check(t);else if(mode!=='type')bub('Nothing heard. Tap Record and try again.')};
+ try{r.start()}catch(e){bub('Couldn\'t start the mic. Tap Record again.');rec=null;return}
+ setLive(true);
+ clearTimeout(wd);wd=setTimeout(()=>{if(my===gen&&live){try{r.abort()}catch(e){}}},word?6000:15000);
+ if(navigator.mediaDevices&&window.MediaRecorder)navigator.mediaDevices.getUserMedia({audio:true}).then(st=>{if(my!==gen||!live){st.getTracks().forEach(t=>t.stop());return}
+  stream=st;chunks=[];try{const m=new MediaRecorder(st);mr=m;m.ondataavailable=e=>e.data.size&&chunks.push(e.data);m.onstop=()=>{if(my!==gen||!chunks.length)return;recURL=URL.createObjectURL(new Blob(chunks,{type:m.mimeType||'audio/mp4'}));$('mine').hidden=false};m.start()}catch(e){mr=null}}).catch(()=>{});
+}
 function showType(){$('tf').hidden=false;$('big').hidden=true;bub('Tap the box, then 🎤 on your keyboard');$('ti').focus()}
-$('big').onclick=async()=>{
- if(live){if(mode==='dict')D.stop().catch(()=>{});else if(rec)rec.stop();return}
+$('big').onclick=()=>{
+ if(live){if(mode==='dict')D.stop().catch(()=>{});else if(rec){try{rec.stop()}catch(e){}}return}
  if(D){mode='dict';buf='';const p=D.start({language:'en-US'});p.catch(e=>{const c=e&&e.code;if(c==='not_granted'||c==='unavailable'){D=null;mode='type';showType()}else if(c!=='stopped')bub('Couldn\'t start. Try again.')});return}
- mode=mode||await pickMode();if(mode==='native')startNative();else showType()};
+ mode=mode||pickMode();if(mode==='native')startNative();else showType()};
 $('tf').onsubmit=e=>{e.preventDefault();check($('ti').value);$('ti').value=''};
 
 /* ---------- events ---------- */
