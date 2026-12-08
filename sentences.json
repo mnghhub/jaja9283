@@ -1,0 +1,17 @@
+{
+  "date": "2026-12-08",
+  "sentences": [
+    {"t": "I think there are three things to fix this month.", "f": {"think": ["θɪŋk", "th", {"tink": "t", "sink": "s"}], "there": ["ðer", "dh", {"dare": "d"}], "three": ["θriː", "th", {"tree": "t", "free": "f"}], "things": ["θɪŋz", "th", {"tings": "t", "sings": "s"}], "this": ["ðɪs", "dh", {"dis": "d"}], "month": ["mʌnθ", "th", {"mont": "t"}]}},
+    {"t": "Their father thought the weather was rather smooth.", "f": {"their": ["ðer", "dh", {"dare": "d"}], "father": ["ˈfɑː.ðɚ", "dh", {"fodder": "d"}], "thought": ["θɔːt", "th", {"taught": "t", "fought": "f"}], "weather": ["ˈweð.ɚ", "dh", {"wetter": "d"}], "rather": ["ˈræð.ɚ", "dh", {"rudder": "d"}], "smooth": ["smuːð", "dh", {}]}},
+    {"t": "We have seven valid versions of the service.", "f": {"have": ["hæv", "v", {"hab": "b"}], "seven": ["ˈsev.ən", "v", {}], "valid": ["ˈvæl.ɪd", "v", {"ballad": "b"}], "versions": ["ˈvɝː.ʒənz", "v", {"burgeons": "b"}], "service": ["ˈsɝː.vɪs", "v", {}]}},
+    {"t": "This bit of the script will hit a big limit.", "f": {"bit": ["bɪt", "i", {"beat": "ee"}], "script": ["skrɪpt", "i", {}], "will": ["wɪl", "i", {"we'll": "ee", "wheel": "ee"}], "hit": ["hɪt", "i", {"heat": "ee"}], "big": ["bɪɡ", "i", {"beg": ""}], "limit": ["ˈlɪm.ɪt", "i", {}]}},
+    {"t": "We need to keep the team free of these leaks.", "f": {"need": ["niːd", "ee", {"knit": "i"}], "keep": ["kiːp", "ee", {"kip": "i"}], "team": ["tiːm", "ee", {"tim": "i"}], "free": ["friː", "ee", {}], "these": ["ðiːz", "ee", {"this": "i"}], "leaks": ["liːks", "ee", {"licks": "i"}]}},
+    {"t": "Please choose the size of the zone as easy as possible.", "f": {"please": ["pliːz", "z", {"police": "s"}], "choose": ["tʃuːz", "z", {"chews": ""}], "size": ["saɪz", "z", {"sighs": ""}], "zone": ["zoʊn", "z", {"sewn": "s"}], "easy": ["ˈiː.zi", "z", {}], "possible": ["ˈpɑː.sə.bəl", "z", {}]}},
+    {"t": "She should check the shared cache each Sunday.", "f": {"she": ["ʃiː", "sh", {"see": "s"}], "should": ["ʃʊd", "sh", {}], "check": ["tʃek", "ch", {"shack": "sh"}], "shared": ["ʃerd", "sh", {"chaired": "ch"}], "cache": ["kæʃ", "sh", {"catch": "ch"}], "each": ["iːtʃ", "ch", {}]}},
+    {"t": "The red rack rarely runs during the release.", "f": {"red": ["red", "r", {}], "rack": ["ræk", "r", {}], "rarely": ["ˈrer.li", "r", {}], "runs": ["rʌnz", "r", {}], "during": ["ˈdʊr.ɪŋ", "r", {}], "release": ["rɪˈliːs", "r", {}]}},
+    {"t": "She worked late and helped us fix the stopped jobs.", "f": {"worked": ["wɝːkt", "end", {"work": "drop"}], "helped": ["helpt", "end", {"help": "drop"}], "fix": ["fɪks", "end", {"fit": "drop"}], "stopped": ["stɑːpt", "end", {"stop": "drop"}], "jobs": ["dʒɑːbz", "end", {"job": "drop"}]}},
+    {"t": "Our staff will study the standard steps in Spanish.", "f": {"staff": ["stæf", "se", {}], "study": ["ˈstʌd.i", "se", {}], "standard": ["ˈstæn.dɚd", "se", {}], "steps": ["steps", "se", {}], "spanish": ["ˈspæn.ɪʃ", "se", {}]}},
+    {"t": "We improved reliability with a new monitoring pipeline.", "f": {"improved": ["ɪmˈpruːvd", "st", {}], "reliability": ["rɪˌlaɪ.əˈbɪl.ə.ti", "st", {"ability": "st"}], "monitoring": ["ˈmɑː.nɪ.tɚ.ɪŋ", "st", {}], "pipeline": ["ˈpaɪp.laɪn", "st", {}]}},
+    {"t": "The development environment needs more memory and storage.", "f": {"development": ["dɪˈvel.əp.mənt", "st", {}], "environment": ["ɪnˈvaɪ.rən.mənt", "st", {}], "memory": ["ˈmem.ɚ.i", "st", {}], "storage": ["ˈstɔːr.ɪdʒ", "st", {}]}}
+  ]
+}

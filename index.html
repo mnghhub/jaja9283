@@ -167,6 +167,11 @@ const SEN=[
  ['I renewed the certificate for the new infrastructure.',{certificate:['sɚˈtɪf.ɪ.kət','st',{certified:'st'}],infrastructure:['ˈɪn.frəˌstrʌk.tʃɚ','st',{}]}],
  ['Face the truth and push through.',{truth:['truːθ','th',{true:'t',truce:'s'}],push:['pʊʃ','sh',{puss:'s'}],through:['θruː','th',{true:'t'}]}]
 ];
+/* daily set: sentences.json (rewritten every evening) replaces the built-in list when valid */
+fetch('sentences.json',{cache:'no-store'}).then(r=>r.ok?r.json():Promise.reject()).then(j=>{
+ const L=(j.sentences||[]).filter(x=>x&&typeof x.t==='string'&&x.t.trim()&&x.f&&typeof x.f==='object').map(x=>{const f={};for(const[k,v]of Object.entries(x.f))if(Array.isArray(v)&&SND[v[1]])f[norm(k)]=[String(v[0]||''),v[1],v[2]&&typeof v[2]==='object'?v[2]:{}];return[x.t.trim(),f]});
+ if(L.length>=3){SEN.splice(0,SEN.length,...L);DAY=j.date||'';if(!word){si=0;marks=null;draw()}}}).catch(()=>{});
+let DAY='';
 const ACC={there:['their','theyre'],weather:['whether'],through:['threw'],thirty:['30'],three:['3'],six:['6'],seat:['seed'],kubernetes:['k8s']};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -208,7 +213,7 @@ let si=0,word=null,marks=null,heardMap={},recURL=null,okSet=new Set(),dict=false
 const tgt=()=>word?word:SEN[si][0];
 const F=()=>SEN[si][1];
 function draw(){
- const [s,f]=SEN[si];$('num').textContent=word?'':'Sentence '+(si+1)+' of '+SEN.length;
+ const [s,f]=SEN[si];$('num').textContent=word?'':'Sentence '+(si+1)+' of '+SEN.length+(DAY?' · set of '+DAY:'');
  const ss=dict?[]:[...new Set(Object.values(word?{[norm(word)]:f[norm(word)]}:f).filter(Boolean).map(x=>x[1]))];
  $('tags').innerHTML=ss.map(k=>`<span class="tag">${esc(SND[k].n)}</span>`).join('');
  $('ask').textContent=word?'Say this word.':'Say this sentence.';
