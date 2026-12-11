@@ -201,7 +201,15 @@ function mouth(k){const m=MO[k];if(!m)return'';const j=m.jaw,[tx,ty]=m.tip,[px,p
 
 /* ---------- speech out ---------- */
 let T=null,D=null,noVoice=false;
+let TA=null,azTTS=true;
+/* natural voice from Azure via the Worker; the iPhone voice is the fallback */
 function speak(text,slow){if(noVoice)return;stopClip();
+ if(AZ_URL&&azTTS&&!T){try{if(TA)TA.pause();try{speechSynthesis.cancel()}catch(e){}
+  const a=new Audio(AZ_URL.replace(/\/assess$/,'/tts')+'?text='+encodeURIComponent(text)+(slow?'&slow=1':''));TA=a;let fell=false;
+  const fb=keep=>{if(fell||TA!==a)return;fell=true;if(!keep)azTTS=false;speakLocal(text,slow)};
+  a.onerror=()=>fb(false);const pr=a.play();if(pr&&pr.catch)pr.catch(e=>fb(e&&e.name==='NotAllowedError'));return}catch(e){}}
+ speakLocal(text,slow)}
+function speakLocal(text,slow){
  if(T){T.speak(text,{language:'en-US',rate:slow?0.7:1}).catch(e=>{if(e&&e.code==='not_granted')noVoice=true});return}
  if(!('speechSynthesis'in window))return;const ss=speechSynthesis;
  try{ss.cancel();ss.resume()}catch(e){}
@@ -369,7 +377,7 @@ let RI=null;
 async function startNative(retry){
  const my=++gen;buf='';last='';let err='';const t0=Date.now();const target=tgt();AZ={};
  if(rec){try{rec.abort()}catch(e){}rec=null}
- release();if('speechSynthesis'in window)speechSynthesis.cancel();
+ release();if(TA)TA.pause();if('speechSynthesis'in window)speechSynthesis.cancel();
  /* free the audio player before taking the mic (iPhone aborts recognition otherwise) */
  try{stopClip();if(AC){AC.close().catch(()=>{});AC=null;BUF=null;BUFURL=null}}catch(e){}
  if(!retry&&recURL){URL.revokeObjectURL(recURL);recURL=null;$('mine').hidden=true}
@@ -412,7 +420,7 @@ async function getBuf(){if(BUF&&BUFURL===recURL)return BUF;AC=AC||new (window.Au
  const d=BUF.getChannelData(0),hop=Math.round(BUF.sampleRate*0.02),rms=[];for(let i=0;i+hop<=d.length;i+=hop){let q=0;for(let j=i;j<i+hop;j++)q+=d[j]*d[j];rms.push(Math.sqrt(q/hop))}
  const so=[...rms].sort((x,y)=>x-y),fl=so[Math.floor(so.length*.2)]||0,mx=so[so.length-1]||0,th=fl+(mx-fl)*.2;let a=rms.findIndex(v=>v>th),b=rms.length-1;while(b>0&&rms[b]<=th)b--;
  VOX=a<0?[0,BUF.duration]:[a*.02,(b+1)*.02];return BUF}
-async function playClip(range){if(!recURL)return;try{if('speechSynthesis'in window)speechSynthesis.cancel();const buf=await getBuf();if(AC.state!=='running')await AC.resume();stopClip();
+async function playClip(range){if(!recURL)return;try{if(TA)TA.pause();if('speechSynthesis'in window)speechSynthesis.cancel();const buf=await getBuf();if(AC.state!=='running')await AC.resume();stopClip();
  const s=AC.createBufferSource();s.buffer=buf;s.connect(AC.destination);SRC=s;s.onended=()=>{SRC=null;setTimeout(()=>{if(!SRC&&AC)AC.suspend().catch(()=>{})},300)};
  if(range){const st=Math.max(0,range[0]),en=Math.min(buf.duration,range[1]);s.start(0,st,Math.max(.25,en-st))}else s.start(0)}catch(e){const a=new Audio(recURL);a.play().catch(()=>{})}}
 const syl=w=>Math.max(1,(w.toLowerCase().replace(/e$/,'').match(/[aeiouy]+/g)||[]).length);

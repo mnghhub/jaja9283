@@ -21,8 +21,34 @@ export default {
     if (req.method === 'OPTIONS') return new Response(null, { headers: cors });
     const url = new URL(req.url);
 
+    // Natural voice: GET /tts?text=...&slow=1 returns an MP3 (Azure neural voice).
+    if (req.method === 'GET' && url.pathname === '/tts') {
+      if (!env.AZURE_KEY) return json({ error: 'AZURE_KEY secret is not set on the Worker' }, 500);
+      const text = (url.searchParams.get('text') || '').trim().slice(0, 200);
+      if (!text) return json({ error: 'missing text' }, 400);
+      const slow = url.searchParams.get('slow') === '1';
+      const voice = env.AZURE_VOICE || 'en-US-JennyNeural';
+      const x = s => s.replace(/[<>&'"]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', "'": '&apos;', '"': '&quot;' }[c]));
+      const ssml = `<speak version="1.0" xml:lang="en-US"><voice name="${voice}"><prosody rate="${slow ? '-35%' : '-5%'}">${x(text)}</prosody></voice></speak>`;
+      const region = env.AZURE_REGION || 'westus';
+      const r = await fetch(`https://${region}.tts.speech.microsoft.com/cognitiveservices/v1`, {
+        method: 'POST',
+        headers: {
+          'Ocp-Apim-Subscription-Key': env.AZURE_KEY,
+          'Content-Type': 'application/ssml+xml',
+          'X-Microsoft-OutputFormat': 'audio-24khz-48kbitrate-mono-mp3',
+          'User-Agent': 'sayclear',
+        },
+        body: ssml,
+      });
+      if (!r.ok) return json({ error: 'azure tts ' + r.status, detail: (await r.text()).slice(0, 300) }, 502);
+      return new Response(r.body, {
+        headers: { ...cors, 'Content-Type': 'audio/mpeg', 'Cache-Control': 'public, max-age=2592000' },
+      });
+    }
+
     // Health check: open the Worker URL in a browser to see if the key is set.
-    if (req.method === 'GET') return json({ ok: true, keySet: !!env.AZURE_KEY, region: env.AZURE_REGION || 'westus' });
+    if (req.method === 'GET') return json({ ok: true, keySet: !!env.AZURE_KEY, region: env.AZURE_REGION || 'westus', tts: true });
 
     if (req.method !== 'POST' || url.pathname !== '/assess') return json({ error: 'not found' }, 404);
     if (origin && !ORIGINS.includes(origin)) return json({ error: 'forbidden' }, 403);
