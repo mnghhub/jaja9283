@@ -246,9 +246,10 @@ function openFix(w,sndOnly){
  const f=F(),fx=f[w],k=sndOnly||(fx?fx[1]:null),S=k?SND[k]:null,h=sndOnly?null:heardMap[w];
  const wk=fx&&h?(fx[2][h]||S.dw):S?S.dw:null,W=wk?WR[wk]:null;
  const disp=sndOnly?S.ex:(dict&&word?word:(SEN[si][0].split(' ').find(x=>norm(x)===w)||w)).replace(/[.,!?]/g,'');
- const isOk=okSet.has(w),A=!sndOnly&&CMU&&(heardMap[w]!==undefined||isOk)?analyze(disp,heardMap[w],isOk):null;
+ const isOk=okSet.has(w),A=!sndOnly&&(CMU||(AZ[w]&&AZ[w].t))&&(heardMap[w]!==undefined||isOk||AZ[w])?analyze(disp,heardMap[w],isOk):null;
  if(A){let hh=`<div class="fixh"><span class="tag" style="background:${A.pct===100?'var(--ok)':'var(--bad)'};color:#fff">${A.pct===100?'Clear':'Needs work'}</span><button id="fxc">Close</button></div>`+analysisHTML(disp,A,`<div class="row" style="margin-top:12px"><button class="pri" data-say="${esc(disp)}">▶ Correct</button><button data-slow="${esc(disp)}">Slow</button>${recURL?`<button data-me="${esc(w)}">▶ Me</button>`:''}</div>`);
-  if(!isOk)hh+=`<div class="heard">${heardMap[w]?`It sounded like <b>“${esc(heardMap[w])}”</b> <button data-say="${esc(heardMap[w])}" style="min-height:36px;margin-left:6px">▶ Hear that</button>`:'This word was missing from what was heard. Say it clearly, don\'t swallow it.'}</div>`;
+  if(!isOk&&AZ[w]&&AZ[w].t&&!heardMap[w])hh+=`<p class="mut" style="font-size:13.5px">Red letters are the sounds that need work. Tap 🔊 to hear the target sound.</p>`;
+  else if(!isOk)hh+=`<div class="heard">${heardMap[w]?`It sounded like <b>“${esc(heardMap[w])}”</b> <button data-say="${esc(heardMap[w])}" style="min-height:36px;margin-left:6px">▶ Hear that</button>`:'This word was missing from what was heard. Say it clearly, don\'t swallow it.'}</div>`;
   else hh+=`<p class="mut" style="font-size:13.5px">“Excellent” means the word came through as intended. Keep practising the stressed syllable to sound more natural.</p>`;
   if(!(dict&&word))hh+=`<div class="row" style="margin-top:12px"><button class="pri" data-prac="${esc(disp)}">🎤 Practice this word</button></div>`;
   const fx_=$('fix');fx_.innerHTML=hh;fx_.hidden=false;fx_.scrollIntoView({behavior:'smooth',block:'start'});return}
@@ -300,7 +301,7 @@ function phAlign(t,h){const n=t.length,m=h.length,d=Array.from({length:n+1},(_,i
  const res=Array(n).fill(null),extra=[];let i=n,j=m;
  while(i>0||j>0){if(i>0&&j>0&&d[i][j]===d[i-1][j-1]+sc(i-1,h[j-1])){res[i-1]=same(i-1,h[j-1])?{ok:1}:{sub:h[j-1]};i--;j--}else if(i>0&&d[i][j]===d[i-1][j]+1){res[i-1]={miss:1};i--}else{extra.unshift(h[j-1]);j--}}
  return{res,extra}}
-function analyze(w,heard,ok){const t=pron(w);if(!t)return null;
+function analyze(w,heard,ok){const z=AZ[norm(w).replace(/ /g,'')];if(z&&z.t)return z;const t=pron(w);if(!t)return null;
  if(ok)return{t,res:t.map(()=>({ok:1})),extra:[],pct:100};
  const hs=heard?toks(heard):[];let best=null;
  for(const hw of hs.length?hs:['']){const h=hw?pronH(hw):[];if(hw&&!h)continue;const a=phAlign(t,h||[]);a.pct=Math.round(100*a.res.filter(x=>x.ok).length/(t.length+a.extra.length));a.hw=hw;if(!best||a.pct>best.pct)best=a}
@@ -312,12 +313,51 @@ function analysisHTML(disp,a,btns){const bad=a.res.map(x=>!x.ok);const own=lette
  let h=`<div class="wl"><span>${letters}</span>${a.pct!=null?ringSVG(a.pct):''}</div><div class="ipa">${ipaHTML(a.t,a.pct==null?null:bad)}</div>${btns||''}`;
  h+=`<table class="an"><thead><tr><th>Sound</th><th>You said</th></tr></thead><tbody>`;
  a.t.forEach((p,i)=>{const b=base(p),P=PH[b]||['?','',''],r=a.res[i];
-  let you;if(r.ok)you='<span class="exc">Excellent</span>';else if(r.unk)you='<span class="mut">Couldn\'t analyse what was heard</span>';
+  let you;if(r.ok)you=`<span class="exc">${r.sc!=null&&r.sc<80?'Good':'Excellent'}</span>${r.sc!=null?` <span class="mut">${r.sc}%</span>`:''}`;else if(r.weak)you=`<span class="bd">Unclear</span> <span class="mut">${r.sc}%</span><div class="tipt">This sound was only ${r.sc}% like /${esc(ipa1(p))}/. ${esc(P[2])}</div>`;else if(r.unk)you='<span class="mut">Couldn\'t analyse what was heard</span>';
   else if(r.miss)you=`<span class="bd">Missing</span><div class="tipt">This sound didn't come through. ${esc(P[2])}</div>`;
   else{const H=PH[base(r.sub)]||['?','',''];you=`<span class="bd">/${esc(ipa1(r.sub))}/</span><button class="spk" data-say="${esc(H[1])}" aria-label="Hear ${esc(H[1])}">🔊</button><div class="tipt">You made /${esc(ipa1(r.sub))}/ as in “${esc(H[1])}” instead of /${esc(ipa1(p))}/ as in “${esc(P[1])}”. ${esc(P[2])}</div>${P[3]&&MO[P[3]]?`<div class="mini"><div class="mo">${mouth(P[3])}<div class="cap"><div class="lab"><span class="ic y">✓</span>/${esc(ipa1(p))}/</div></div></div>${H[3]&&MO[H[3]]&&H[3]!==P[3]?`<div class="mo">${mouth(H[3])}<div class="cap"><div class="lab"><span class="ic n">✕</span>/${esc(ipa1(r.sub))}/</div></div></div>`:''}</div>`:''}`}
   h+=`<tr><td>/${esc(ipa1(p))}/<button class="spk" data-say="${esc(P[1])}" aria-label="Hear ${esc(P[1])}">🔊</button><div class="tipt">as in “${esc(P[1])}”</div></td><td>${you}</td></tr>`});
  if(a.extra&&a.extra.length)h+=`<tr><td class="bd">Extra</td><td><span class="bd">/${a.extra.map(x=>esc(ipa1(x))).join(' ')}/</span><div class="tipt">You added a sound that isn't in the word${a.extra.some(x=>base(x)==='EH'||base(x)==='IH')?', often an "e" before S':''}.</div></td></tr>`;
  return h+'</tbody></table>'}
+
+/* ---------- Azure pronunciation scoring (via the Cloudflare Worker; dictation stays as the fallback) ---------- */
+const AZ_URL='';   /* e.g. https://sayclear.<subdomain>.workers.dev/assess ; empty = off */
+let AZ={};
+const SAPI=p=>{p=String(p||'').toLowerCase();return p==='h'?'HH':p==='ax'?'AH0':p.toUpperCase()};
+const paOf=o=>(o&&o.PronunciationAssessment)||o||{};
+async function wav16k(){const b=await getBuf(),src=b.getChannelData(0),sr=b.sampleRate,R=sr/16000;
+ const a=Math.max(0,Math.floor(((VOX?VOX[0]:0)-0.3)*sr)),z=Math.min(src.length,Math.ceil(((VOX?VOX[1]:b.duration)+0.4)*sr));
+ const n=Math.min(Math.floor((z-a)/R),16000*29),v=new DataView(new ArrayBuffer(44+n*2));
+ const W=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};
+ W(0,'RIFF');v.setUint32(4,36+n*2,true);W(8,'WAVE');W(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,16000,true);v.setUint32(28,32000,true);v.setUint16(32,2,true);v.setUint16(34,16,true);W(36,'data');v.setUint32(40,n*2,true);
+ for(let i=0;i<n;i++){const s0=a+Math.floor(i*R),s1=Math.max(s0+1,a+Math.floor((i+1)*R));let q=0;for(let j=s0;j<s1&&j<src.length;j++)q+=src[j];q/=(s1-s0);v.setInt16(44+i*2,Math.max(-1,Math.min(1,q))*32767,true)}
+ return new Blob([v],{type:'audio/wav'})}
+async function azAssess(target,my){if(!AZ_URL||!recURL)return;
+ try{bub('Scoring your sounds…',true);const wav=await wav16k();
+  const r=await fetch(AZ_URL+'?text='+encodeURIComponent(target),{method:'POST',headers:{'Content-Type':'audio/wav'},body:wav});
+  const j=await r.json();if(my!==gen||tgt()!==target)return;
+  if(!r.ok||!applyAz(j,target))bub(marks?'Tap a red word':'Nothing heard. Tap Record and try again.')}
+ catch(e){if(my===gen)bub(marks?'Tap a red word':'Couldn\'t score this take. Try again.')}}
+function applyAz(j,target){const nb=j&&j.NBest&&j.NBest[0];if(!nb||!Array.isArray(nb.Words))return false;
+ const words=target.split(' '),tw=words.map(norm),ws=nb.Words.filter(w=>paOf(w).ErrorType!=='Insertion');let k=0;
+ const az=tw.map(t=>{const tt=t.replace(/ /g,'');for(let q=k;q<ws.length;q++)if(norm(ws[q].Word||'').replace(/ /g,'')===tt){k=q+1;return ws[q]}return null});
+ if(!az.some(Boolean))return false;
+ AZ={};marks=marks&&marks.length===tw.length?marks.slice():tw.map(()=>'bad');wpct=wpct||{};
+ az.forEach((w,i)=>{const t=tw[i];if(!w)return;const p=paOf(w),s=Math.round(p.AccuracyScore||0),et=p.ErrorType||'None';
+  if(et==='Omission'){AZ[t]={omit:1};marks[i]='bad';wpct[t]=0;if(heardMap[t]===undefined)heardMap[t]='';return}
+  const P_=Array.isArray(w.Phonemes)?w.Phonemes:[];
+  if(P_.length){const ph=P_.map(x=>SAPI(x.Phoneme)),cm=pron(t),tt=cm&&cm.length===ph.length&&cm.every((c,q)=>base(c)===base(ph[q])||(base(ph[q])==='AH'&&base(c)==='AH'))?cm:ph;
+   const res=tt.map((x,q)=>{const pp=paOf(P_[q]),sc=Math.round(pp.AccuracyScore||0),nbp=pp.NBestPhonemes||P_[q].NBestPhonemes||[];
+    if(sc>=60)return{ok:1,sc};const top=nbp[0]&&SAPI(nbp[0].Phoneme);if(top&&base(top)!==base(x))return{sub:top,sc};return{weak:1,sc}});
+   AZ[t]={t:tt,res,extra:[],pct:s}}
+  marks[i]=et==='None'&&s>=70?'ok':'bad';wpct[t]=s});
+ okSet=new Set(tw.filter((w,i)=>marks[i]==='ok'));tw.forEach((t,i)=>{if(marks[i]==='bad'&&heardMap[t]===undefined)heardMap[t]=''});
+ const ov=paOf(nb),pct=Math.round(ov.PronScore!=null?ov.PronScore:tw.reduce((a,w)=>a+(wpct[w]||0),0)/tw.length),bad=tw.filter((w,i)=>marks[i]==='bad');
+ const heard=(nb.Display||nb.Lexical||'').trim(),extra=[ov.FluencyScore!=null?'fluency '+Math.round(ov.FluencyScore)+'%':'',ov.CompletenessScore!=null?'complete '+Math.round(ov.CompletenessScore)+'%':''].filter(Boolean).join(' · ');
+ const r=$('res');r.hidden=false;r.innerHTML=`<b>${pct}%</b> clear${extra?' <span class="mut">· '+extra+'</span>':''}${heard?' · Heard: “'+esc(heard)+'”':''}<br><span class="mut">Scored sound by sound. ${bad.length?'Tap any red word to see which sounds were off.':'Every word came through. Tap a word for details.'}</span>${!word?`<div class="tipt" style="margin-top:6px">${tw.map(w=>`${esc(w)} <b style="color:${(wpct[w]||0)>=80?'var(--ok)':(wpct[w]||0)>=50?'#ff9a3d':'var(--bad)'}">${wpct[w]||0}%</b>`).join(' · ')}</div>`:''}`;
+ draw();bub(bad.length?'Tap a red word':'All clear!');
+ if(word)openFix(tw[0]);else if(bad.length===1)openFix(bad[0]);else $('fix').hidden=true;
+ return true}
 
 /* ---------- recording ---------- */
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
@@ -327,7 +367,7 @@ function setLive(v){live=v;$('big').classList.toggle('live',v);$('bigt').textCon
 function release(){try{if(mr&&mr.state!=='inactive')mr.stop()}catch(e){}if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}}
 let RI=null;
 async function startNative(retry){
- const my=++gen;buf='';last='';let err='';const t0=Date.now();
+ const my=++gen;buf='';last='';let err='';const t0=Date.now();const target=tgt();AZ={};
  if(rec){try{rec.abort()}catch(e){}rec=null}
  release();if('speechSynthesis'in window)speechSynthesis.cancel();
  /* free the audio player before taking the mic (iPhone aborts recognition otherwise) */
@@ -336,7 +376,7 @@ async function startNative(retry){
  setLive(true);bub('Starting mic…',true);
  /* fresh mic stream first (this order worked on iPhone), recorder on it, then recognition */
  if(!retry&&navigator.mediaDevices&&window.MediaRecorder){try{const st=await navigator.mediaDevices.getUserMedia({audio:true});if(my!==gen){st.getTracks().forEach(t=>t.stop());return}
-  stream=st;chunks=[];const m=new MediaRecorder(st);mr=m;m.ondataavailable=e=>e.data.size&&chunks.push(e.data);m.onstop=()=>{if(!chunks.length)return;recURL=URL.createObjectURL(new Blob(chunks,{type:m.mimeType||'audio/mp4'}));$('mine').hidden=false};m.start()}catch(e){mr=null}}
+  stream=st;chunks=[];const m=new MediaRecorder(st);mr=m;m.ondataavailable=e=>e.data.size&&chunks.push(e.data);m.onstop=()=>{if(!chunks.length)return;recURL=URL.createObjectURL(new Blob(chunks,{type:m.mimeType||'audio/mp4'}));$('mine').hidden=false;if(my===gen)setTimeout(()=>{if(my===gen)azAssess(target,my)},50)};m.start()}catch(e){mr=null}}
  if(my!==gen)return;
  const r=RI||(RI=new SR());rec=r;r.lang='en-US';r.interimResults=true;r.continuous=false;r.maxAlternatives=1;
  r.onstart=()=>{if(my===gen)bub('Listening…',true)};
