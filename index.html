@@ -250,7 +250,8 @@ function check(text){
 function bub(t,live){$('bubt').textContent=t;$('bub').classList.toggle('on',!!live)}
 
 /* ---------- fix card ---------- */
-function openFix(w,sndOnly){
+let curFix=null;
+function openFix(w,sndOnly,quiet){curFix=[w,sndOnly];
  const f=F(),fx=f[w],k=sndOnly||(fx?fx[1]:null),S=k?SND[k]:null,h=sndOnly?null:heardMap[w];
  const wk=fx&&h?(fx[2][h]||S.dw):S?S.dw:null,W=wk?WR[wk]:null;
  const disp=sndOnly?S.ex:(dict&&word?word:(SEN[si][0].split(' ').find(x=>norm(x)===w)||w)).replace(/[.,!?]/g,'');
@@ -260,7 +261,7 @@ function openFix(w,sndOnly){
   else if(!isOk)hh+=`<div class="heard">${heardMap[w]?`It sounded like <b>“${esc(heardMap[w])}”</b> <button data-say="${esc(heardMap[w])}" style="min-height:36px;margin-left:6px">▶ Hear that</button>`:'This word was missing from what was heard. Say it clearly, don\'t swallow it.'}</div>`;
   else hh+=`<p class="mut" style="font-size:13.5px">“Excellent” means the word came through as intended. Keep practising the stressed syllable to sound more natural.</p>`;
   if(!(dict&&word))hh+=`<div class="row" style="margin-top:12px"><button class="pri" data-prac="${esc(disp)}">🎤 Practice this word</button></div>`;
-  const fx_=$('fix');fx_.innerHTML=hh;fx_.hidden=false;fx_.scrollIntoView({behavior:'smooth',block:'start'});return}
+  const fx_=$('fix');fx_.innerHTML=hh;fx_.hidden=false;if(!quiet)fx_.scrollIntoView({behavior:'smooth',block:'start'});return}
  const exs=k?[...new Set(SEN.flatMap(x=>Object.entries(x[1]).filter(e=>e[1][1]===k).map(e=>e[0])))].slice(0,8):[];
  let h1=`<div class="fixh"><span class="tag" style="background:var(--bad);color:#fff">${sndOnly?'Sound card':'Needs work'}</span><button id="fxc">Close</button></div>
  <div class="fixw">${esc(disp)}</div>${fx&&!sndOnly?`<div class="ipa">/${esc(fx[0])}/</div>`:''}
@@ -271,7 +272,7 @@ function openFix(w,sndOnly){
   else if(W)h1+=`<p class="mut">${esc(W[2])}</p>`;
   h1+=`<p class="how"><b>How:</b> ${esc(S.how)}</p>${exs.length?`<p class="mut" style="margin:0 0 6px">More words with this sound (tap to hear):</p><div class="ex">${exs.map(e=>`<button data-say="${esc(e)}">${esc(e)}</button>`).join('')}</div>`:''}`}
  if(!sndOnly)h1+=`<div class="row" style="margin-top:16px"><button class="pri" data-prac="${esc(disp)}">🎤 Practice this word</button></div>`;
- const fx_=$('fix');fx_.innerHTML=h1;fx_.hidden=false;fx_.scrollIntoView({behavior:'smooth',block:'start'});
+ const fx_=$('fix');fx_.innerHTML=h1;fx_.hidden=false;if(!quiet)fx_.scrollIntoView({behavior:'smooth',block:'start'});
 }
 
 
@@ -344,8 +345,9 @@ async function azAssess(target,my){if(!AZ_URL||!recURL)return;
  try{bub('Scoring your sounds…',true);const wav=await wav16k();
   const r=await fetch(AZ_URL+'?text='+encodeURIComponent(target),{method:'POST',headers:{'Content-Type':'audio/wav'},body:wav});
   const j=await r.json();if(my!==gen||tgt()!==target)return;
-  if(!r.ok||!applyAz(j,target))bub(marks?'Tap a red word':'Nothing heard. Tap Record and try again.')}
- catch(e){if(my===gen)bub(marks?'Tap a red word':'Couldn\'t score this take. Try again.')}}
+  if(!r.ok||!applyAz(j,target)){azNote(!r.ok?(j.error||('error '+r.status))+(j.detail?' – '+String(j.detail).slice(0,120):''):(j.RecognitionStatus&&j.RecognitionStatus!=='Success'?'nothing recognised ('+j.RecognitionStatus+')':'no word scores came back'));bub(marks?'Tap a red word':'Nothing heard. Tap Record and try again.')}}
+ catch(e){if(my===gen){azNote('couldn\'t reach the scoring helper ('+(e&&e.message||e)+')');bub(marks?'Tap a red word':'Couldn\'t score this take. Try again.')}}}
+function azNote(t){const r=$('res');if(!r)return;r.hidden=false;r.insertAdjacentHTML('beforeend',`<div class="tipt" style="margin-top:6px">⚠️ Sound-by-sound scoring didn't run: ${esc(t)}. This result is from iPhone dictation.</div>`)}
 function applyAz(j,target){const nb=j&&j.NBest&&j.NBest[0];if(!nb||!Array.isArray(nb.Words))return false;
  const words=target.split(' '),tw=words.map(norm),ws=nb.Words.filter(w=>paOf(w).ErrorType!=='Insertion');let k=0;
  const az=tw.map(t=>{const tt=t.replace(/ /g,'');for(let q=k;q<ws.length;q++)if(norm(ws[q].Word||'').replace(/ /g,'')===tt){k=q+1;return ws[q]}return null});
@@ -373,9 +375,9 @@ let mode=null,rec=null,mr=null,chunks=[],stream=null,live=false,buf='',last='',g
 function pickMode(){if(D)return'dict';return SR?'native':'type'}
 function setLive(v){live=v;$('big').classList.toggle('live',v);$('bigt').textContent=v?'Stop':'Record';bub(v?'Listening…':'Tap to record',v)}
 function release(){try{if(mr&&mr.state!=='inactive')mr.stop()}catch(e){}if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}}
-let RI=null;
+let RI=null,recOn=false;
 async function startNative(retry){
- const my=++gen;buf='';last='';let err='';const t0=Date.now();const target=tgt();AZ={};
+ const my=++gen;buf='';last='';let err='';const t0=Date.now();const target=tgt();AZ={};recOn=false;if(TA){try{TA.pause();TA.removeAttribute('src');TA.load()}catch(e){}TA=null}
  if(rec){try{rec.abort()}catch(e){}rec=null}
  release();if(TA)TA.pause();if('speechSynthesis'in window)speechSynthesis.cancel();
  /* free the audio player before taking the mic (iPhone aborts recognition otherwise) */
@@ -384,7 +386,7 @@ async function startNative(retry){
  setLive(true);bub('Starting mic…',true);
  /* fresh mic stream first (this order worked on iPhone), recorder on it, then recognition */
  if(!retry&&navigator.mediaDevices&&window.MediaRecorder){try{const st=await navigator.mediaDevices.getUserMedia({audio:true});if(my!==gen){st.getTracks().forEach(t=>t.stop());return}
-  stream=st;chunks=[];const m=new MediaRecorder(st);mr=m;m.ondataavailable=e=>e.data.size&&chunks.push(e.data);m.onstop=()=>{if(!chunks.length)return;recURL=URL.createObjectURL(new Blob(chunks,{type:m.mimeType||'audio/mp4'}));$('mine').hidden=false;if(my===gen)setTimeout(()=>{if(my===gen)azAssess(target,my)},50)};m.start()}catch(e){mr=null}}
+  stream=st;chunks=[];const m=new MediaRecorder(st);mr=m;recOn=true;m.ondataavailable=e=>e.data.size&&chunks.push(e.data);m.onstop=()=>{if(!chunks.length)return;recURL=URL.createObjectURL(new Blob(chunks,{type:m.mimeType||'audio/mp4'}));$('mine').hidden=false;if(my===gen&&curFix&&!$('fix').hidden&&!curFix[1])openFix(curFix[0],null,true);if(my===gen)setTimeout(()=>{if(my===gen)azAssess(target,my)},50)};m.start()}catch(e){mr=null}}
  if(my!==gen)return;
  const r=RI||(RI=new SR());rec=r;r.lang='en-US';r.interimResults=true;r.continuous=false;r.maxAlternatives=1;
  r.onstart=()=>{if(my===gen)bub('Listening…',true)};
@@ -393,7 +395,7 @@ async function startNative(retry){
  r.onend=()=>{if(my!==gen)return;clearTimeout(wd);rec=null;const t=(buf.trim()||last);
   if(!t&&!retry&&mode!=='type'&&(Date.now()-t0<2500||err==='aborted'||err==='audio-capture')){release();bub('Restarting mic…',true);setTimeout(()=>startNative(true),600);return}   /* quick fail: wait for the mic to free up, retry without the recorder */
   release();setLive(false);
-  if(t)check(t);else if(mode!=='type')bub('Nothing heard'+(err?' ('+err+')':'')+'. Tap Record and try again.')};
+  if(t){check(t);if(AZ_URL&&!recOn)azNote('the recording didn\'t start this time (the iPhone gave the mic to dictation only)')}else if(mode!=='type')bub('Nothing heard'+(err?' ('+err+')':'')+'. Tap Record and try again.')};
  try{r.start()}catch(e){release();setLive(false);bub('Couldn\'t start the mic ('+(e.name||e)+'). Tap Record again.');rec=null;return}
  clearTimeout(wd);wd=setTimeout(()=>{if(my===gen&&live){try{r.stop()}catch(e){}}},word?6000:15000);
 }
