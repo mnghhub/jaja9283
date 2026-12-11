@@ -397,11 +397,14 @@ async function startNative(retry){
   release();setLive(false);
   if(t){check(t);if(AZ_URL&&!recOn)azNote('the recording didn\'t start this time (the iPhone gave the mic to dictation only)')}else if(mode!=='type')bub('Nothing heard'+(err?' ('+err+')':'')+'. Tap Record and try again.')};
  try{r.start()}catch(e){release();setLive(false);bub('Couldn\'t start the mic ('+(e.name||e)+'). Tap Record again.');rec=null;return}
- clearTimeout(wd);wd=setTimeout(()=>{if(my===gen&&live){try{r.stop()}catch(e){}}},word?6000:15000);
+ clearTimeout(wd);wd=setTimeout(()=>{if(my===gen&&live){try{r.stop()}catch(e){}setTimeout(()=>{if(my===gen&&live)forceEnd()},1500)}},word?6000:15000);
 }
+/* dictation sometimes hangs on iPhone ("Listening…" forever): finish the take anyway; the saved recording still gets scored */
+function forceEnd(){const r=rec;rec=null;if(r){r.onend=null;r.onresult=null;r.onerror=null;try{r.abort()}catch(e){}}RI=null;clearTimeout(wd);
+ release();setLive(false);const t=(buf.trim()||last);if(t)check(t);else bub(AZ_URL&&recOn?'Scoring your sounds…':'Nothing heard. Tap Record and try again.')}
 function showType(){$('tf').hidden=false;$('big').hidden=true;bub('Tap the box, then 🎤 on your keyboard');$('ti').focus()}
 $('big').onclick=()=>{
- if(live){if(mode==='dict')D.stop().catch(()=>{});else if(rec){try{rec.stop()}catch(e){}}return}
+ if(live){if(mode==='dict')D.stop().catch(()=>{});else{if(rec){try{rec.stop()}catch(e){}}const g=gen;setTimeout(()=>{if(g===gen&&live)forceEnd()},1200)}return}
  if(D){mode='dict';buf='';const p=D.start({language:'en-US'});p.catch(e=>{const c=e&&e.code;if(c==='not_granted'||c==='unavailable'){D=null;mode='type';showType()}else if(c!=='stopped')bub('Couldn\'t start. Try again.')});return}
  mode=mode||pickMode();if(mode==='native')startNative();else showType()};
 $('tf').onsubmit=e=>{e.preventDefault();check($('ti').value);$('ti').value=''};
