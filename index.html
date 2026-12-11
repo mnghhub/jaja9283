@@ -321,7 +321,7 @@ function analysisHTML(disp,a,btns){const bad=a.res.map(x=>!x.ok);const own=lette
  return h+'</tbody></table>'}
 
 /* ---------- Azure pronunciation scoring (via the Cloudflare Worker; dictation stays as the fallback) ---------- */
-const AZ_URL='';   /* e.g. https://sayclear.<subdomain>.workers.dev/assess ; empty = off */
+const AZ_URL='https://sayclear.manuel1871810.workers.dev/assess';   /* e.g. https://sayclear.<subdomain>.workers.dev/assess ; empty = off */
 let AZ={};
 const SAPI=p=>{p=String(p||'').toLowerCase();return p==='h'?'HH':p==='ax'?'AH0':p.toUpperCase()};
 const paOf=o=>(o&&o.PronunciationAssessment)||o||{};
