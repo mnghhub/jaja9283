@@ -1,17 +1,17 @@
 {
-  "date": "2026-12-10",
+  "date": "2026-12-11",
   "sentences": [
-    {"t": "Thanks for thinking about the truth behind the fourth theory.", "f": {"thanks": ["θæŋks", "th", {"tanks": "t"}], "thinking": ["ˈθɪŋ.kɪŋ", "th", {"sinking": "s"}], "truth": ["truːθ", "th", {"truce": "s"}], "fourth": ["fɔːrθ", "th", {"fort": "t"}], "theory": ["ˈθɪr.i", "th", {}]}},
-    {"t": "Although neither of us likes leather, we breathe without fear.", "f": {"although": ["ɔːlˈðoʊ", "dh", {}], "neither": ["ˈniː.ðɚ", "dh", {}], "leather": ["ˈleð.ɚ", "dh", {"ledger": "d"}], "breathe": ["briːð", "dh", {"breed": "d"}], "without": ["wɪˈðaʊt", "dh", {}]}},
-    {"t": "Never leave a heavy van in the vast cave.", "f": {"never": ["ˈnev.ɚ", "v", {}], "leave": ["liːv", "v", {"leaf": "f"}], "heavy": ["ˈhev.i", "v", {}], "van": ["væn", "v", {"ban": "b"}], "vast": ["væst", "v", {"fast": "f"}], "cave": ["keɪv", "v", {}]}},
-    {"t": "Kids live in that little city with their sister.", "f": {"kids": ["kɪdz", "i", {}], "live": ["lɪv", "i", {"leave": "ee"}], "little": ["ˈlɪt̬.əl", "i", {}], "city": ["ˈsɪt̬.i", "i", {}], "sister": ["ˈsɪs.tɚ", "i", {}]}},
-    {"t": "We meet by the sea to eat sweet peaches.", "f": {"meet": ["miːt", "ee", {"mitt": "i"}], "sea": ["siː", "ee", {}], "eat": ["iːt", "ee", {"it": "i"}], "sweet": ["swiːt", "ee", {"swit": "i"}], "peaches": ["ˈpiː.tʃɪz", "ee", {}]}},
-    {"t": "His cousins think the music is amazing, and dozens agree.", "f": {"his": ["hɪz", "z", {"hiss": "s"}], "cousins": ["ˈkʌz.ənz", "z", {}], "music": ["ˈmjuː.zɪk", "z", {}], "amazing": ["əˈmeɪ.zɪŋ", "z", {}], "dozens": ["ˈdʌz.ənz", "z", {}]}},
-    {"t": "I wish the coach would fetch fresh shoes.", "f": {"wish": ["wɪʃ", "sh", {"which": "ch"}], "coach": ["koʊtʃ", "ch", {}], "fetch": ["fetʃ", "ch", {}], "fresh": ["freʃ", "sh", {}], "shoes": ["ʃuːz", "sh", {"choose": "ch"}]}},
-    {"t": "Please reboot the router and read the recent results.", "f": {"reboot": ["riːˈbuːt", "r", {}], "router": ["ˈraʊ.t̬ɚ", "r", {}], "read": ["riːd", "r", {}], "recent": ["ˈriː.sənt", "r", {}], "results": ["rɪˈzʌlts", "r", {}]}},
-    {"t": "We fixed two bugs and tested the alerts last night.", "f": {"fixed": ["fɪkst", "end", {"fix": "drop"}], "bugs": ["bʌɡz", "end", {"bug": "drop"}], "tested": ["ˈtes.tɪd", "end", {"test": "drop"}], "alerts": ["əˈlɝːts", "end", {"alert": "drop"}], "last": ["læst", "end", {"lass": "drop"}]}},
-    {"t": "Skip the stress, sleep well, and spend time on sports.", "f": {"skip": ["skɪp", "se", {}], "stress": ["stres", "se", {}], "sleep": ["sliːp", "se", {}], "spend": ["spend", "se", {}], "sports": ["spɔːrts", "se", {}]}},
-    {"t": "Our telemetry dashboard showed a performance problem after the migration.", "f": {"telemetry": ["təˈlem.ə.tri", "st", {}],"dashboard": ["ˈdæʃ.bɔːrd", "st", {}], "performance": ["pɚˈfɔːr.məns", "st", {}], "problem": ["ˈprɑː.bləm", "st", {}], "migration": ["maɪˈɡreɪ.ʃən", "st", {}]}},
-    {"t": "The analysis showed a hidden dependency in the distributed architecture.", "f": {"analysis": ["əˈnæl.ə.sɪs", "st", {}], "dependency": ["dɪˈpen.dən.si", "st", {}], "distributed": ["dɪˈstrɪb.juː.t̬ɪd", "st", {}], "architecture": ["ˈɑːr.kə.tek.tʃɚ", "st", {}]}}
+    {"t": "The thick thunder shook the earth for thirty minutes.", "f": {"thick": ["θɪk", "th", {"tick": "t", "sick": "s"}], "thunder": ["ˈθʌn.dɚ", "th", {}], "earth": ["ɝːθ", "th", {}], "thirty": ["ˈθɝː.t̬i", "th", {"dirty": "d"}]}},
+    {"t": "Whether or not those southern towns bother you, go further.", "f": {"whether": ["ˈweð.ɚ", "dh", {}], "those": ["ðoʊz", "dh", {"doze": "d"}], "southern": ["ˈsʌð.ɚn", "dh", {}], "bother": ["ˈbɑː.ðɚ", "dh", {}], "further": ["ˈfɝː.ðɚ", "dh", {}]}},
+    {"t": "Raise your voice and vote when you visit the village.", "f": {"voice": ["vɔɪs", "v", {}], "vote": ["voʊt", "v", {"boat": "b"}], "visit": ["ˈvɪz.ɪt", "v", {}], "village": ["ˈvɪl.ɪdʒ", "v", {}]}},
+    {"t": "Finish dinner on the hill and bring milk and fish.", "f": {"finish": ["ˈfɪn.ɪʃ", "i", {}], "dinner": ["ˈdɪn.ɚ", "i", {}], "hill": ["hɪl", "i", {"heel": "ee"}], "bring": ["brɪŋ", "i", {}], "milk": ["mɪlk", "i", {}], "fish": ["fɪʃ", "i", {}]}},
+    {"t": "Find a seat in the field and feel the breeze.", "f": {"seat": ["siːt", "ee", {"sit": "i"}], "field": ["fiːld", "ee", {"filled": "i"}], "feel": ["fiːl", "ee", {"fill": "i"}], "breeze": ["briːz", "ee", {}]}},
+    {"t": "Does the lazy dog really deserve a prize for this puzzle?", "f": {"does": ["dʌz", "z", {}], "lazy": ["ˈleɪ.zi", "z", {"lacy": "s"}], "deserve": ["dɪˈzɝːv", "z", {}], "prize": ["praɪz", "z", {"price": "s"}], "puzzle": ["ˈpʌz.əl", "z", {}]}},
+    {"t": "Make sure the kitchen chair matches the new shelf.", "f": {"sure": ["ʃʊr", "sh", {}], "kitchen": ["ˈkɪtʃ.ən", "ch", {}], "chair": ["tʃer", "ch", {"share": "sh"}], "matches": ["ˈmætʃ.ɪz", "ch", {"mashes": "sh"}], "shelf": ["ʃelf", "sh", {}]}},
+    {"t": "Remember to rest when the train arrives around four.", "f": {"remember": ["rɪˈmem.bɚ", "r", {}], "rest": ["rest", "r", {}], "train": ["treɪn", "r", {}], "arrives": ["əˈraɪvz", "r", {}], "around": ["əˈraʊnd", "r", {}]}},
+    {"t": "She walked home, packed her bags, and missed two texts.", "f": {"walked": ["wɔːkt", "end", {"walk": "drop"}], "packed": ["pækt", "end", {"pack": "drop"}], "bags": ["bæɡz", "end", {"bag": "drop"}], "missed": ["mɪst", "end", {"miss": "drop"}], "texts": ["teksts", "end", {"text": "drop"}]}},
+    {"t": "Smile when strong spring snow falls on the street.", "f": {"smile": ["smaɪl", "se", {}], "strong": ["strɔːŋ", "se", {}], "spring": ["sprɪŋ", "se", {}], "snow": ["snoʊ", "se", {}], "street": ["striːt", "se", {}]}},
+    {"t": "Better automation made the escalation and recovery process much faster.", "f": {"automation": ["ˌɑː.t̬əˈmeɪ.ʃən", "st", {}], "escalation": ["ˌes.kəˈleɪ.ʃən", "st", {}], "recovery": ["rɪˈkʌv.ɚ.i", "st", {}], "process": ["ˈprɑː.ses", "st", {}]}},
+    {"t": "The authentication certificate expired, so production had a short outage.", "f": {"authentication": ["ɔːˌθen.t̬əˈkeɪ.ʃən", "st", {}], "certificate": ["sɚˈtɪf.ə.kət", "st", {}], "production": ["prəˈdʌk.ʃən", "st", {}], "outage": ["ˈaʊ.t̬ɪdʒ", "st", {}]}}
   ]
 }
